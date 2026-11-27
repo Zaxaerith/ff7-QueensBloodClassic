@@ -1,7 +1,7 @@
 {
   "schema": "qb-production-dependencies",
   "version": 1,
-  "scope": "Production generator code and public recipe/card-index inputs.",
+  "scope": "Static import closure plus five dynamic numbered builder modules and tools/token_models.py; renderer review functions are not called",
   "code": [
     {
       "path": "tools/assets.py",
@@ -110,28 +110,34 @@
     },
     {
       "path": "tools/qb_assets/cli.py",
-      "lfNormalizedSha256": "13fef814352c1087fd2efbb97e228f2dfa7c73c7a561ca7dad9cd4a928f43b6f",
+      "lfNormalizedSha256": "99f9c8d0bbdc2f714976f48ac40e3a851957a4d2fa1ae5b74a6c5fda45aad3bb",
       "source": "Project GPL-3.0-only; adapted modules retain upstream notices"
     },
     {
       "path": "tools/qb_assets/core.py",
-      "lfNormalizedSha256": "e3dc2d9ae5f7aca9fde776332c668d527483b1f2adbc31019277f015fc8bbd95",
+      "lfNormalizedSha256": "5bfefe3118f07ba2b025df8f5f0c0a9bc365c35424f5870d3b04ad937c803137",
       "source": "Project GPL-3.0-only; adapted modules retain upstream notices"
     },
     {
       "path": "tools/qb_assets/production.py",
-      "lfNormalizedSha256": "552b49d0e6922fc510a43b187826467b26e0866cbab8c5607c96ede689aaec20",
+      "lfNormalizedSha256": "6b1f760ff49fcedf76dd40e96ac1710e7c2676720af136d672b720a5076d1b03",
       "source": "Project GPL-3.0-only; adapted modules retain upstream notices"
     },
     {
       "path": "tools/qb_assets/sources.py",
-      "lfNormalizedSha256": "3a0325715292a71c9d30a89ca2ae72d8e3af30e01485b1747b0b391bc236a05e",
+      "lfNormalizedSha256": "dcbd71a02226189eff8addee8c3a3012a00dd7c83e770de29160d59991a55b74",
       "source": "Project GPL-3.0-only; adapted modules retain upstream notices"
+    },
+    {
+      "path": "tools/token_models.py",
+      "lfNormalizedSha256": "da9d6eccbeacf39d01a4028586a26e5aed8b2e3a4eaa993676258099ec508a1e",
+      "source": "Project GPL-3.0-only; token production adapters and procedural PS1 crystal builders"
     }
   ],
   "data": [
     "data/generator/r1a-recipes.json",
     "data/generator/r1b-recipes.json",
+    "data/generator/r1c-token-recipes.json",
     "data/card-index.json"
   ],
   "externalImports": [

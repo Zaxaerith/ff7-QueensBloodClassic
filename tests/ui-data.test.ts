@@ -31,8 +31,8 @@ test('storage failure preserves the previous payload, while explicit recovery wr
 test('settings default safely; stored summaries contain neither hands nor Game state',()=>{
   expect(readConfig('{')).toEqual(defaultConfig);expect(readConfig('{"version":9}')).toEqual(defaultConfig);
   const legacy={version:1 as const,density:'compact' as const,textSize:'large' as const,reduceMotion:true};
-  expect(readConfig(JSON.stringify(legacy))).toEqual({...legacy,classicBanter:true,crtFilter:false});
-  const setting={...legacy,classicBanter:false,crtFilter:true};
+  expect(readConfig(JSON.stringify(legacy))).toEqual({...legacy,classicBanter:true,crtFilter:false,careerMode:false});
+  const setting={...legacy,classicBanter:false,crtFilter:true,careerMode:true};
   expect(readConfig(JSON.stringify(setting))).toEqual(setting);
   const record={id:'x',date:'2026-10-31T00:00:00Z',deckName:'经典',difficulty:'normal',seed:701,scores:[10,2]};
   expect(readRecords(JSON.stringify({version:1,records:[record]}))).toEqual([record]);expect(readRecords('{')).toEqual([]);
@@ -78,6 +78,12 @@ test('editor availability combines free slots with existing copy limits without 
   for(const id of [1134,2134,3134]) expect(deckCardAvailability([], id).available).toBe(0);
   expect(deckCardAvailability(starterDeck, 20).reason).toBe(addReason(starterDeck,20));
   expect(fourteen).toEqual(starterDeck.slice(0,14));
+  // Career owned-copy enforcement when ownedCap is passed
+  expect(addReason([], 12, 0)).toBeTruthy();
+  expect(deckCardAvailability([], 12, 0)).toEqual({count:0,available:0,reason:addReason([],12,0)});
+  expect(deckCardAvailability([], 12, 1)).toEqual({count:0,available:1,reason:null});
+  expect(deckCardAvailability([12], 12, 1)).toEqual({count:1,available:0,reason:addReason([12],12,1)});
+  expect(deckCardAvailability([], 134, 2).available).toBe(1);
 });
 test('visual card library sorting leaves catalog order intact and keeps tied powers in ID order',()=>{
   const sample = [rows[7],rows[0],rows[6],rows[50],rows[1]];

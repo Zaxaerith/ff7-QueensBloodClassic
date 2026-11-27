@@ -12,6 +12,7 @@ from ff7_assets.battle_model import load_battle, assemble
 from ff7_assets.battle_render import render_scene
 from ff7_assets.battle_composite import layers
 from ff7_assets.render import pose, multiply, translation, rotation, transform, identity
+from token_models import build_elemental_scene, filter_battle_scene, load_magic_effect, render_token_layers
 
 
 def canonical_hash(value):
@@ -43,6 +44,10 @@ def native(source, archives):
     elif kind == 'battle':
         model = load_battle(a, source['resource'], source.get('weapon'))
         scene, frame = assemble(model, source['pose'])
+        if source.get('excludeBones') or source.get('onlyWeapon'):
+            scene = filter_battle_scene(scene, source.get('excludeBones'), source.get('onlyWeapon', False))
+    elif kind == 'magic' and source['resource'].endswith('.rsd'):
+        return load_magic_effect(a, source)
     elif kind == 'magic':
         from ff7_assets.magic_model import load_magic, assemble_magic
         model = load_magic(a, source['resource'])
@@ -116,11 +121,16 @@ def produce(spec, sources, folder, resolution, cancel):
             parts, tex, record = authored(spec['cardId'], spec['name'])
             scene.extend(dict(p, geometry=dict(p['geometry'], texture=None if p['geometry']['texture'] is None else 'fan:'+str(p['geometry']['texture']))) for p in parts)
             textures.update({'fan:'+str(k): v for k, v in tex.items()}); evidence.append(record)
+    elif spec['kind'] == 'original' and spec.get('tokenBuilder') == 'elemental-crystal':
+        scene, textures, record = build_elemental_scene(spec['tier']); evidence.append(record)
     elif spec['kind'] == 'original':
         scene, textures, record = authored(spec['cardId'], spec['name']); evidence.append(record)
     else:
         source = dict(kind=spec['kind'], resource=spec['skeleton'], pose=spec['pose'])
-        for key, dest in [('weapon', 'weapon'), ('animation', 'animation'), ('bindingField', 'field'), ('components', 'components')]:
+        for key, dest in [('weapon', 'weapon'), ('animation', 'animation'), ('bindingField', 'field'),
+                          ('components', 'components'), ('excludeBones', 'excludeBones'),
+                          ('onlyWeapon', 'onlyWeapon'), ('axisRotation', 'axisRotation'),
+                          ('extraEntries', 'extraEntries')]:
             if spec.get(key):
                 source[dest] = spec[key]
         scene, textures, record = native(source, sources); evidence.append(record)
@@ -132,6 +142,7 @@ def produce(spec, sources, folder, resolution, cancel):
         png, _ = render_scene(scene, textures, camera, resolution, resolution)
         (folder/'subject-full.png').write_bytes(png)
     cancel()
-    layers(spec, folder, resolution)
+    if not render_token_layers(spec, folder, resolution):
+        layers(spec, folder, resolution)
     return dict(cardId=spec['cardId'], kind=spec['kind'], recipeSha256=canonical_hash(spec),
                 render=metadata, sources=evidence, usedArchives=sources.used())

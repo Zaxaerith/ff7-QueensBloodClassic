@@ -382,3 +382,84 @@
 :root[data-reduce-motion="true"] .deck-curve-fill {
   transition: none;
 }
+
+/* ------------------------------------------------------------------ */
+/* Career Collection Mode: Progress Pills, Locked States & Unlock Hints */
+/* ------------------------------------------------------------------ */
+.deck-heading-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.career-progress-pill {
+  margin-top: 4px;
+  border-color: var(--teal, #4ef2d2);
+  color: #e4fff9;
+}
+.d4-library-item[data-career-locked="true"] .d4-card-button .qb-card,
+.collection-card[data-career-locked="true"] .qb-card {
+  filter: grayscale(.78) brightness(.64);
+  opacity: .76;
+}
+.collection-card {
+  position: relative;
+}
+.career-owned-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 4;
+  padding: 1px 6px;
+  border: 1px solid var(--gold, #f8dc82);
+  border-radius: 2px;
+  background: rgba(8, 22, 68, .92);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .75);
+  color: #fff2be;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 1px 1px 0 #020514;
+  pointer-events: none;
+}
+.career-owned-badge[data-locked="true"] {
+  border-color: #ff8aa0;
+  background: rgba(92, 16, 40, .94);
+  color: #ffd8e0;
+}
+.career-unlock-hint {
+  margin: 4px 0 6px;
+  padding: 6px 8px;
+  border: 1px solid rgba(248, 220, 130, .55);
+  border-inline-start: 3px solid var(--gold, #f8dc82);
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(24, 52, 130, .82), rgba(10, 22, 66, .88));
+  color: #fff2c4;
+  font-size: .82rem;
+  line-height: 1.4;
+  text-shadow: 1px 1px 0 #020514;
+}
+.career-unlock-box {
+  margin: 8px 0;
+  padding: 8px 11px;
+  border: 1px solid var(--gold, #f8dc82);
+  border-radius: 3px;
+  background: linear-gradient(155deg, rgba(28, 56, 136, .9) 0%, rgba(12, 24, 72, .95) 100%);
+  box-shadow: inset 0 0 0 1px rgba(82, 102, 150, .6), 0 4px 12px rgba(0, 0, 0, .5);
+}
+.career-unlock-box[data-locked="true"] {
+  border-color: #ff8aa0;
+  background: linear-gradient(155deg, rgba(98, 20, 54, .9) 0%, rgba(42, 10, 36, .95) 100%);
+}
+.career-unlock-box strong {
+  display: block;
+  color: var(--gold, #f8dc82);
+  font-size: .85rem;
+  margin-bottom: 3px;
+}
+.career-unlock-box p {
+  margin: 0;
+  color: #eef4ff;
+  font-size: .86rem;
+  line-height: 1.42;
+}

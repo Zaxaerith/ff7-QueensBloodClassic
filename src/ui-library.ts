@@ -3,11 +3,12 @@ import {localizeEvidenceNote} from './i18n/research-text.js';
 import {displayName,termRecord} from './i18n/card-names.js';
 import {deckLabel,presetName} from './i18n/game-labels.js';
 import {byId,deckPresets} from './cards.js';
+import {validateCareerDeck,type CareerCollection} from './career.js';
 import {createCardView,createCardDetails} from './card-view.js';
 import {decodeDeckCode,derivedTokensForCard,encodeDeckCode,parentCardsForToken} from './deck-code.js';
 import {getCardEvidence,evidenceDimensions} from './evidence.js';
 import type {CardVisual} from './visuals.js';
-import {addReason,validateDeck,matchesEntry,emptyFilter,tokenEntries,presetDeck,libraryRuleSummary,sortLibraryEntries,type LibraryEntry,type LibraryFilter,type LibrarySort,type DeckStore,type SavedDeck} from './ui-data.js';
+import {addReason,validateDeck,matchesEntry,emptyFilter,tokenEntries,presetDeck,libraryRuleSummary,sortLibraryEntries,formatCardUnlockHint,type LibraryEntry,type LibraryFilter,type LibrarySort,type DeckStore,type SavedDeck} from './ui-data.js';
 import {$,element,button,options,openDialog,closeDialog,notice,downloadJson} from './ui-dom.js';
 import {bindDeckGridKeys,browseCard,cardNumber,mountDeckInspector,renderDeckCurve,renderDeckSlots} from './ui-deck-view.js';
 import '../site/deck-editor.css';
@@ -15,6 +16,7 @@ import '../site/deck-editor.css';
 export interface LibraryHooks {
   entries:()=>LibraryEntry[];visual:(id:number)=>CardVisual;decks:()=>DeckStore;
   save:(data:DeckStore)=>boolean;choose:(deck:SavedDeck)=>void;
+  career?:()=>CareerCollection|null;
 }
 export function duplicateDraftName(
   currentName: string,
@@ -54,6 +56,29 @@ export function mountLibrary(hooks:LibraryHooks){
   const collectionFilter: FilterState = {...emptyFilter(), sort: 'id'};
   const tokens = tokenEntries();
   const entryFor = (id: number | undefined) => hooks.entries().find(entry => entry.id === id) ?? tokens.find(entry => entry.id === id);
+  const activeCareer = (): CareerCollection | null => hooks.career?.() ?? null;
+  const ownedCapFor = (id: number, collection: CareerCollection | null): number | undefined =>
+    collection && id <= 145 ? (collection.ownedCopies.get(id) ?? 0) : undefined;
+  const careerDeckProblem = (cards: readonly number[], collection: CareerCollection | null): string | null => {
+    const baseError = validateDeck(cards);
+    if (baseError || !collection) return baseError;
+    const checked = validateCareerDeck(cards, collection);
+    if (checked.ok) return null;
+    const first = checked.lockedCards[0];
+    const card = byId.get(first.cardId);
+    const label = `${cardNumber(first.cardId)} ${displayName(first.cardId, card?.name ?? String(first.cardId))}`;
+    return t('careerDeckLockedReason', checked.lockedCards.length, label);
+  };
+  const updateCareerPill = (id: string, collection: CareerCollection | null) => {
+    const pill = $(id);
+    if (!pill) return;
+    pill.hidden = !collection;
+    if (collection) {
+      pill.textContent = t('careerUnlockedProgress', collection.unlockedUnique, collection.totalUnique);
+      pill.dataset.unlocked = String(collection.unlockedUnique);
+      pill.dataset.total = String(collection.totalUnique);
+    }
+  };
   const deckPageSize = 8;
   function unavailable(entry:LibraryEntry){
     const root=element('div','unavailable-card'),visual=hooks.visual(entry.id),facts=getCardEvidence(entry.id).knownFacts;
@@ -72,6 +97,19 @@ export function mountLibrary(hooks:LibraryHooks){
     const face=entry.card?createCardView(entry.card,hooks.visual(id)):unavailable(entry);
     const notes=element('div','card-notes');
     if(entry.card)notes.append(createCardDetails(entry.card));
+    const career=activeCareer();
+    if(career&&id<=145){
+      const owned=career.ownedCopies.get(id)??0;
+      const maxCap=entry.card?.rarity==='legendary'?1:2;
+      if(owned<maxCap){
+        const unlockBox=element('section','career-unlock-box');
+        unlockBox.dataset.locked=String(owned===0);
+        unlockBox.append(element('strong','',t('careerOwnedRatio',owned,maxCap)));
+        const hint=formatCardUnlockHint(id);
+        if(hint)unlockBox.append(element('p','',hint));
+        notes.append(unlockBox);
+      }
+    }
     const derivedIds=derivedTokensForCard(id);
     if(derivedIds.length){
       const box=element('section','card-related-box card-related-box--tokens');
@@ -151,6 +189,8 @@ export function mountLibrary(hooks:LibraryHooks){
   }
   function refreshCollection(){
     const showTokens=$<HTMLSelectElement>('collectionKind').value==='tokens',all=showTokens?tokens:hooks.entries();
+    const career=activeCareer();
+    updateCareerPill('collectionCareerProgress',career);
     const rows=sortLibraryEntries(all.filter(e=>matchesEntry(e,collectionFilter)),collectionFilter.sort);collectionPage=Math.min(collectionPage,Math.max(0,Math.ceil(rows.length/16)-1));
     $('collectionCount').textContent=showTokens?t("tokenCollectionCount", all.length, hooks.entries().length):libraryRuleSummary(all);
     $<HTMLSelectElement>('collectionKind').querySelector<HTMLOptionElement>('option[value="numbered"]')!.textContent=t("numberedCardCount", hooks.entries().length);
@@ -162,6 +202,16 @@ export function mountLibrary(hooks:LibraryHooks){
       item.dataset.collectionId=String(entry.id);
       item.append(entry.card?createCardView(entry.card,hooks.visual(entry.id),{lazy:true}):unavailable(entry));
       if(entry.card)item.append(element('span','frame-card-number',cardNumber(entry.id)));
+      if(career&&!showTokens&&entry.id<=145){
+        const owned=career.ownedCopies.get(entry.id)??0;
+        const maxCap=entry.card?.rarity==='legendary'?1:2;
+        item.dataset.careerLocked=String(owned===0);
+        if(owned<maxCap){
+          const badge=element('span','career-owned-badge',`${owned}/${maxCap}`);
+          badge.dataset.locked=String(owned===0);
+          item.append(badge);
+        }
+      }
       grid.append(item);
       if(item.dataset.collectionId===focusedId)item.focus({preventScroll:true});
     }
@@ -207,7 +257,7 @@ export function mountLibrary(hooks:LibraryHooks){
     $('deckCards').querySelectorAll<HTMLButtonElement>('.d4-card-button').forEach(node => {
       node.setAttribute('aria-pressed', String(deckFocus?.source === 'library' && Number(node.dataset.cardId) === deckFocus.id));
     });
-    deckInspector.update(focusedEntry(), draft.cards);
+    deckInspector.update(focusedEntry(), draft.cards, activeCareer());
   }
   function focusEditor(next: DeckFocus, activate: boolean) {
     deckFocus = next;
@@ -215,27 +265,30 @@ export function mountLibrary(hooks:LibraryHooks){
     if (activate && mobileEditor.matches) setPane('info', true);
   }
   function refreshEditorStatus() {
+    const career = activeCareer();
+    updateCareerPill('deckCareerProgress', career);
     const name = $<HTMLInputElement>('deckName');
     if (document.activeElement !== name) name.value = deckLabel(draft);
     $('deckSummary').textContent = t("draftCardCount", draft.cards.length, dirty ? t("unsavedSuffix") : '');
-    const error = validateDeck(draft.cards);
-    $('deckSummary').dataset.valid=String(!error);
+    const ruleError = validateDeck(draft.cards);
+    const playError = careerDeckProblem(draft.cards, career);
+    $('deckSummary').dataset.valid=String(!playError);
     const save = $<HTMLButtonElement>('saveDeck');
     const duplicate = $<HTMLButtonElement>('duplicateDeck');
     const use = $<HTMLButtonElement>('useDeck');
     const nameError = name.value.trim() ? null : t("enterADeckName");
-    save.disabled = !!error || !!nameError;
+    save.disabled = !!ruleError || !!nameError;
     duplicate.disabled = draft.cards.length === 0;
-    use.disabled = !!error;
+    use.disabled = !!playError;
     const copyCode = $<HTMLButtonElement>('copyDeckCode');
-    copyCode.disabled = !!error;
-    copyCode.title = error ?? t('copyDeckCode');
-    const incomplete = error && draft.cards.length < 15;
+    copyCode.disabled = !!ruleError;
+    copyCode.title = ruleError ?? t('copyDeckCode');
+    const incomplete = ruleError && draft.cards.length < 15;
     $('deckValidation').textContent = incomplete ? t("cardsNeeded", 15 - draft.cards.length)
-      : error ? t("invalidDeckReason", error) : t("validDeckUpToTwoCopiesPerStandard");
-    save.title = nameError ?? error ?? t("saveInThisBrowser");
+      : playError ? (ruleError ? t("invalidDeckReason", ruleError) : playError) : t("validDeckUpToTwoCopiesPerStandard");
+    save.title = nameError ?? ruleError ?? t("saveInThisBrowser");
     duplicate.title = t("duplicateDeckHelp");
-    use.title = error ?? t("useThisDeckInTheMainMenu");
+    use.title = playError ?? t("useThisDeckInTheMainMenu");
     $<HTMLButtonElement>('revertDeck').disabled = !dirty;
     $<HTMLButtonElement>('deleteDeck').disabled = !hooks.decks().decks.some(d => d.id === draft.id);
   }
@@ -257,13 +310,26 @@ export function mountLibrary(hooks:LibraryHooks){
     updateEditorFocus();
   }
   function updateLibraryAvailability() {
+    const career = activeCareer();
     $('deckCards').querySelectorAll<HTMLElement>('.d4-library-item').forEach(item => {
       const id = Number(item.dataset.cardId);
       const count = draft.cards.filter(cardId => cardId === id).length;
-      const reason = addReason(draft.cards, id);
+      const owned = ownedCapFor(id, career);
+      const maxCap = byId.get(id)?.rarity === 'legendary' ? 1 : 2;
+      const reason = addReason(draft.cards, id, owned);
       item.dataset.inDeck = String(count > 0);
       item.dataset.blocked = String(!!reason);
-      item.querySelector('.d4-library-status')!.textContent = count ? t("copiesInDeckBadge", count) : reason ? t("unavailable") : t("available");
+      if (owned !== undefined) {
+        item.dataset.careerLocked = String(owned === 0);
+        item.dataset.careerOwned = `${owned}/${maxCap}`;
+      } else {
+        delete item.dataset.careerLocked;
+        delete item.dataset.careerOwned;
+      }
+      const statusText = owned !== undefined && owned < maxCap
+        ? (count ? `${t("copiesInDeckBadge", count)} · ${owned}/${maxCap}` : `${owned}/${maxCap}`)
+        : count ? t("copiesInDeckBadge", count) : reason ? t("unavailable") : t("available");
+      item.querySelector('.d4-library-status')!.textContent = statusText;
       item.querySelector<HTMLButtonElement>('button')!.title = reason ?? t("viewCardInformation");
     });
   }
@@ -273,7 +339,7 @@ export function mountLibrary(hooks:LibraryHooks){
     updateLibraryAvailability();
   }
   function add(id: number) {
-    const reason = addReason(draft.cards, id);
+    const reason = addReason(draft.cards, id, ownedCapFor(id, activeCareer()));
     if (reason) { notice(reason); return; }
     draft.cards.push(id);
     edited();
@@ -368,7 +434,8 @@ export function mountLibrary(hooks:LibraryHooks){
     const current = $('currentDeck');
     current.textContent = deckLabel(deck);
     $('currentDeckCount').textContent = t("deckCardCount", deck.cards.length);
-    const start=$<HTMLButtonElement>('startGame'),problem=validateDeck(deck.cards);
+    const career = activeCareer();
+    const start=$<HTMLButtonElement>('startGame'),problem=careerDeckProblem(deck.cards,career);
     const status=$('currentDeckStatus');
     status.textContent=problem??'';
     status.hidden=!problem;
@@ -391,7 +458,7 @@ export function mountLibrary(hooks:LibraryHooks){
     const focusedSlot = active instanceof HTMLButtonElement && host.contains(active) ? active.dataset.slot : undefined;
     function select(slot: number, activate: boolean) {
       homeSlot = slot;
-      homeInspector.update(entryFor(deck.cards[slot]), deck.cards);
+      homeInspector.update(entryFor(deck.cards[slot]), deck.cards, activeCareer());
       host.querySelectorAll<HTMLButtonElement>('.d4-card-button').forEach(node => node.setAttribute('aria-pressed', String(Number(node.dataset.slot) === slot)));
       if (activate && mobileHome.matches) reveal($('homeDeckInfoTitle'));
     }
@@ -480,7 +547,7 @@ export function mountLibrary(hooks:LibraryHooks){
     const data:DeckStore={...hooks.decks(),decks:saved.some(d=>d.id===id)?saved.map(d=>d.id===id?updated:d):[...saved,updated]};
     if(hooks.save(data)){draft={id,name,cards:[...draft.cards]};baseline=copyDeck(draft);dirty=false;refreshMenu();refreshEditorStatus();notice(t("deckSaved", name));}
   };
-  $('useDeck').onclick=()=>{if(!validateDeck(draft.cards))hooks.choose({...draft,name:draft.name.trim()||draft.name,cards:[...draft.cards]});};
+  $('useDeck').onclick=()=>{if(!careerDeckProblem(draft.cards,activeCareer()))hooks.choose({...draft,name:draft.name.trim()||draft.name,cards:[...draft.cards]});};
   $('deleteDeck').onclick=()=>{
     const content=element('div');content.append(element('p','',t("deleteDeckPrompt", draft.name)),button(t("cancel"),closeDialog),button(t("delete"),()=>{
       const data=hooks.decks(),next={...data,selectedId:data.selectedId===draft.id?null:data.selectedId,decks:data.decks.filter(d=>d.id!==draft.id)};

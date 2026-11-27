@@ -1,18 +1,22 @@
 import {createCardView} from './card-view.js';
-import {byId, type Card} from './cards.js';
+import {byId, playableCards, type Card} from './cards.js';
 import {COLS, ROWS, previewEffects, previewInfluence, replayMatch, type Game, type PlacedCard, type RuleEvent} from './engine.js';
 import {describeAbilities} from './i18n/abilities.js';
-import {displayName, localizedName} from './i18n/card-names.js';
+import {displayName, localizedName, matchesCardName} from './i18n/card-names.js';
 import {carnivalMessages, carnivalProgressText} from './i18n/carnival.js';
 import {getLocale, t} from './i18n/index.js';
 import {CARNIVAL_ACTION_EVENT, type SemanticAction} from './input/input-manager.js';
 import {gridStep, legalTarget, smartSnap} from './input/match-cursor.js';
 import {simulateMovePreview} from './move-preview.js';
 import {puzzleCatalog, type CarnivalPuzzle, type CarnivalPuzzleId} from './puzzle-catalog.js';
-import {puzzleCategories, type PuzzleCategory} from './puzzle-data.js';
+import {
+  decodePuzzleCode, encodePuzzleCode, specToCarnivalPuzzle, verifyPuzzleSolvable,
+  type CustomBoardTile, type CustomPuzzleSpec, type PuzzleSolvabilityResult,
+} from './puzzle-code.js';
+import {puzzleCategories, type PuzzleCategory, type PuzzleId} from './puzzle-data.js';
 import {PuzzleSession, type PuzzleMove, type PuzzleResult} from './puzzle-session.js';
 import {boardPawns, observeTable, placedCardView} from './ui-board.js';
-import {button, element} from './ui-dom.js';
+import {button, closeDialog, element, openDialog, options} from './ui-dom.js';
 import {applyMovePreviewOverlay} from './ui-match-feedback.js';
 import {replayEventLabel} from './ui-replay.js';
 import type {AudioController, MatchAudioSession} from './audio-controller.js';
@@ -69,11 +73,22 @@ function scoringTable(result: PuzzleResult): HTMLTableElement {
   return table;
 }
 
+type AnyCarnivalPuzzle = CarnivalPuzzle<PuzzleId>;
+const officialPuzzleIds = new Set<string>(puzzleCatalog.map(p => p.id));
+const isOfficialPuzzle = (id: PuzzleId): id is CarnivalPuzzleId => officialPuzzleIds.has(id);
+type WorkshopBrush =
+  | {kind: 'empty'}
+  | {kind: 'pawn'; owner: 0 | 1; pawns: 1 | 2 | 3}
+  | {kind: 'card'; owner: 0 | 1};
+
 export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
   const list = element('section', 'window carnival-list');
   const stage = element('section', 'window carnival-stage');
   stage.id = 'carnivalStage';
   stage.hidden = true;
+  const workshop = element('section', 'window carnival-workshop');
+  workshop.id = 'carnivalWorkshop';
+  workshop.hidden = true;
   const title = element('h2', 'view-title');
   title.tabIndex = -1;
   const table = element('div', 'board-layout frame-table carnival-table');
@@ -104,7 +119,10 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
   finish.id = 'carnivalFinish';
   const retry = button('', retryPuzzle);
   retry.id = 'carnivalRetry';
-  const back = button('', () => showList(attempt?.puzzle.id));
+  const back = button('', () => {
+    if (returnToWorkshop) showWorkshop();
+    else showList(attempt && isOfficialPuzzle(attempt.puzzle.id) ? attempt.puzzle.id : undefined);
+  });
   back.id = 'carnivalBack';
   const details = button('', () => {
     const id = activeCardId();
@@ -113,12 +131,24 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
   details.id = 'carnivalDetails';
   commands.append(confirm, finish, retry, back, details);
   stage.append(title, legend, table, hand, inspector, commands, hints, help, feedback, result);
-  root.append(list, stage);
+  root.append(list, stage, workshop);
   observeTable(table);
 
   const cleared = new Set<CarnivalPuzzleId>();
   let activeFilter: CarnivalFilter = 'all';
-  let attempt: {puzzle: CarnivalPuzzle<CarnivalPuzzleId>; session: PuzzleSession} | null = null;
+  let attempt: {puzzle: AnyCarnivalPuzzle; session: PuzzleSession} | null = null;
+  let returnToWorkshop = false;
+  let wsTitle = '';
+  const wsBoard: Array<CustomBoardTile | null> = Array.from({length: ROWS * COLS}, () => null);
+  wsBoard[1 * COLS + 0] = {row: 1, col: 0, owner: 0, pawns: 1};
+  wsBoard[1 * COLS + 4] = {row: 1, col: 4, owner: 1, cardId: 1};
+  let wsHand: number[] = [7];
+  let wsBrush: WorkshopBrush = {kind: 'pawn', owner: 0, pawns: 1};
+  let wsCardQuery = '';
+  let wsSelectedCardId = 7;
+  let wsVerifyResult: PuzzleSolvabilityResult | null = null;
+  let wsExportCode = '';
+  let wsError = '';
   let audioSession: MatchAudioSession | undefined;
   let audioSeq = 0;
   let selected: number | null = null;
@@ -300,6 +330,22 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
       filterBar.append(btn);
     }
 
+    const workshopBar = element('div', 'button-row carnival-workshop-bar');
+    const importBtn = button(t('carnivalImportCode'), () => {
+      playSfx('confirm');
+      openImportDialog(importBtn);
+    }, 'carnival-tool-btn');
+    importBtn.id = 'carnivalImportCode';
+    const workshopBtn = button(t('carnivalOpenWorkshop'), () => {
+      playSfx('confirm');
+      showWorkshop();
+    }, 'carnival-tool-btn primary');
+    workshopBtn.id = 'carnivalOpenWorkshop';
+    workshopBar.append(importBtn, workshopBtn);
+
+    const filterRow = element('div', 'carnival-filter-row');
+    filterRow.append(filterBar, workshopBar);
+
     const items = element('ul', 'carnival-puzzles');
     const visible = puzzleCatalog.filter(puzzle => matchesFilter(puzzle, activeFilter));
     for (const puzzle of visible) {
@@ -347,10 +393,338 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
       item.append(info, rewardBlock, start);
       items.append(item);
     }
-    list.replaceChildren(header, filterBar, items);
+    list.replaceChildren(header, filterRow, items);
     if (focusFilter) {
       list.querySelector<HTMLElement>(`[data-carnival-filter="${focusFilter}"]`)?.focus({preventScroll: true});
     }
+  }
+
+  function openImportDialog(returnTo: HTMLElement) {
+    const content = element('div', 'carnival-code-dialog');
+    const prompt = element('p', 'muted', t('carnivalCodePrompt'));
+    const input = element('input', 'carnival-code-input') as HTMLInputElement;
+    input.id = 'carnivalCodeInput';
+    input.type = 'text';
+    input.placeholder = 'QBP1-...';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('aria-label', t('carnivalImportCode'));
+    const errorEl = element('p', 'warning carnival-code-error');
+    errorEl.id = 'carnivalCodeError';
+    errorEl.setAttribute('role', 'alert');
+    errorEl.hidden = true;
+    const apply = () => {
+      const decoded = decodePuzzleCode(input.value);
+      if (!decoded.ok) {
+        errorEl.textContent = t('carnivalCodeInvalid', decoded.reason);
+        errorEl.hidden = false;
+        return;
+      }
+      errorEl.hidden = true;
+      closeDialog();
+      returnToWorkshop = false;
+      open(decoded.puzzle);
+    };
+    input.onkeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Enter') { event.preventDefault(); apply(); }
+    };
+    const actions = element('div', 'button-row carnival-code-actions');
+    const applyBtn = button(t('carnivalCodeApply'), apply, 'primary');
+    applyBtn.id = 'carnivalCodeApply';
+    actions.append(applyBtn, button(t('cancel'), closeDialog));
+    content.append(prompt, input, errorEl, actions);
+    openDialog(t('carnivalImportCode'), content, {initial: input, returnTo});
+  }
+
+  function buildWorkshopSpec(): CustomPuzzleSpec {
+    return {
+      title: wsTitle.trim() || t('workshopTitlePlaceholder'),
+      hand: [...wsHand],
+      board: wsBoard.filter((tile): tile is CustomBoardTile => tile !== null),
+    };
+  }
+
+  function brushKey(brush: WorkshopBrush): string {
+    if (brush.kind === 'empty') return 'empty';
+    if (brush.kind === 'pawn') return `pawn-${brush.owner}-${brush.pawns}`;
+    return `card-${brush.owner}`;
+  }
+
+  function renderWorkshop() {
+    const headingRow = element('div', 'carnival-summary-row ws-header');
+    const heading = element('h2', 'view-title', t('carnivalOpenWorkshop'));
+    heading.tabIndex = -1;
+    const backBtn = button(t('back'), () => { playSfx('cancel'); showList(); });
+    backBtn.id = 'wsBackToList';
+    headingRow.append(heading, backBtn);
+
+    const titleField = element('label', 'field ws-title-field');
+    titleField.append(element('span', '', t('workshopTitleLabel')));
+    const titleInput = element('input') as HTMLInputElement;
+    titleInput.id = 'wsTitle';
+    titleInput.type = 'text';
+    titleInput.maxLength = 28;
+    titleInput.placeholder = t('workshopTitlePlaceholder');
+    titleInput.value = wsTitle;
+    titleInput.oninput = () => {
+      wsTitle = titleInput.value;
+      wsExportCode = '';
+    };
+    titleField.append(titleInput);
+
+    // Brush palette
+    const brushSection = element('div', 'ws-brushes');
+    brushSection.id = 'wsBrushes';
+    brushSection.append(element('span', 'ws-section-label', t('workshopBrushLabel')));
+    const brushList = element('div', 'button-row ws-brush-buttons');
+    const brushDefs: Array<{brush: WorkshopBrush; label: string}> = [
+      {brush: {kind: 'empty'}, label: t('workshopBrushEmpty')},
+      {brush: {kind: 'pawn', owner: 0, pawns: 1}, label: t('workshopBrushAllyPawn', 1)},
+      {brush: {kind: 'pawn', owner: 0, pawns: 2}, label: t('workshopBrushAllyPawn', 2)},
+      {brush: {kind: 'pawn', owner: 0, pawns: 3}, label: t('workshopBrushAllyPawn', 3)},
+      {brush: {kind: 'pawn', owner: 1, pawns: 1}, label: t('workshopBrushEnemyPawn', 1)},
+      {brush: {kind: 'pawn', owner: 1, pawns: 2}, label: t('workshopBrushEnemyPawn', 2)},
+      {brush: {kind: 'pawn', owner: 1, pawns: 3}, label: t('workshopBrushEnemyPawn', 3)},
+      {brush: {kind: 'card', owner: 0}, label: t('workshopBrushAllyCard')},
+      {brush: {kind: 'card', owner: 1}, label: t('workshopBrushEnemyCard')},
+    ];
+    const activeBrush = brushKey(wsBrush);
+    for (const def of brushDefs) {
+      const key = brushKey(def.brush);
+      const isSelected = key === activeBrush;
+      const btn = button(def.label, () => {
+        wsBrush = def.brush;
+        playSfx('cursor');
+        renderWorkshop();
+      }, 'ws-brush-btn' + (isSelected ? ' primary is-active' : ''));
+      btn.dataset.brush = key;
+      btn.setAttribute('aria-pressed', String(isSelected));
+      brushList.append(btn);
+    }
+    brushSection.append(brushList);
+
+    // Searchable card selector + add-to-hand + clear board
+    const cardPicker = element('div', 'ws-card-picker');
+    const searchInput = element('input', 'ws-card-search') as HTMLInputElement;
+    searchInput.id = 'wsCardSearch';
+    searchInput.type = 'search';
+    searchInput.value = wsCardQuery;
+    searchInput.placeholder = t('numberOrName');
+    searchInput.setAttribute('aria-label', t('workshopCardPicker'));
+
+    const cardSelect = element('select', 'ws-card-select') as HTMLSelectElement;
+    cardSelect.id = 'wsCardSelect';
+    cardSelect.setAttribute('aria-label', t('workshopCardPicker'));
+    const populateCards = () => {
+      const filtered = playableCards.filter(card => matchesCardName(card.id, card.name, wsCardQuery));
+      const rows = (filtered.length ? filtered : playableCards).map(
+        card => [String(card.id), `#${String(card.id).padStart(3, '0')} ${displayName(card.id, card.name)} (R${card.placement === 'replace' ? '↻' : card.cost} · P${card.power})`] as const,
+      );
+      options(cardSelect, rows);
+      if (rows.some(([val]) => Number(val) === wsSelectedCardId)) {
+        cardSelect.value = String(wsSelectedCardId);
+      } else if (rows.length) {
+        wsSelectedCardId = Number(rows[0][0]);
+        cardSelect.value = rows[0][0];
+      }
+    };
+    populateCards();
+    searchInput.oninput = () => {
+      wsCardQuery = searchInput.value;
+      populateCards();
+    };
+    cardSelect.onchange = () => {
+      wsSelectedCardId = Number(cardSelect.value);
+    };
+
+    const addHandBtn = button(`+ ${t('workshopAddToHand')}`, () => {
+      if (wsHand.length >= 7) return;
+      wsHand.push(wsSelectedCardId);
+      wsVerifyResult = null;
+      wsExportCode = '';
+      wsError = '';
+      playSfx('cardLift');
+      renderWorkshop();
+    });
+    addHandBtn.id = 'wsAddHand';
+    addHandBtn.disabled = wsHand.length >= 7;
+
+    const clearBoardBtn = button(t('workshopClearBoard'), () => {
+      for (let i = 0; i < wsBoard.length; i++) wsBoard[i] = null;
+      wsVerifyResult = null;
+      wsExportCode = '';
+      wsError = '';
+      playSfx('cancel');
+      renderWorkshop();
+    });
+    clearBoardBtn.id = 'wsClearBoard';
+    cardPicker.append(searchInput, cardSelect, addHandBtn, clearBoardBtn);
+
+    // Interactive 3x5 Board Grid
+    const wsBoardEl = element('div', 'ws-board');
+    wsBoardEl.id = 'wsBoard';
+    wsBoardEl.setAttribute('role', 'group');
+    wsBoardEl.setAttribute('aria-label', t('boardWith3RowsAnd5ColumnsUse'));
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const idx = r * COLS + c;
+        const tile = wsBoard[idx];
+        const cls = ['tile', 'ws-tile',
+          tile?.cardId !== undefined ? `occupied owner-${tile.owner}` : tile ? `pawn-${tile.owner}` : ''].filter(Boolean).join(' ');
+        const cellBtn = button('', () => {
+          if (wsBrush.kind === 'empty') {
+            wsBoard[idx] = null;
+          } else if (wsBrush.kind === 'pawn') {
+            wsBoard[idx] = {row: r, col: c, owner: wsBrush.owner, pawns: wsBrush.pawns};
+          } else {
+            wsBoard[idx] = {row: r, col: c, owner: wsBrush.owner, cardId: wsSelectedCardId};
+          }
+          wsVerifyResult = null;
+          wsExportCode = '';
+          wsError = '';
+          playSfx('cursor');
+          renderWorkshop();
+        }, cls);
+        cellBtn.dataset.wsCell = cellKey(r, c);
+        cellBtn.dataset.wsIndex = String(idx);
+        const coord = `${'ABC'[r]}${c + 1}`;
+        if (tile?.cardId !== undefined) {
+          const card = byId.get(tile.cardId);
+          if (card) cellBtn.append(createCardView(card, hooks.visual(card.id), {variant: 'board'}));
+          cellBtn.setAttribute('aria-label', `${coord} · ${nameOf(tile.cardId)}`);
+        } else if (tile?.pawns) {
+          cellBtn.append(boardPawns(tile.owner, tile.pawns));
+          cellBtn.setAttribute('aria-label', `${coord} · ${t('replayPawnCount', tile.owner + 1, tile.pawns)}`);
+        } else {
+          cellBtn.append(element('span', 'ws-empty-coord', coord));
+          cellBtn.setAttribute('aria-label', `${coord} · ${t('empty2')}`);
+        }
+        wsBoardEl.append(cellBtn);
+      }
+    }
+
+    // Player Starting Hand (1..7 cards)
+    const handSection = element('div', 'ws-hand-section');
+    handSection.append(element('span', 'ws-section-label', t('workshopHandLabel', wsHand.length)));
+    const handChips = element('div', 'ws-hand');
+    handChips.id = 'wsHand';
+    if (!wsHand.length) {
+      handChips.append(element('p', 'muted ws-hand-empty', t('workshopNeedHand')));
+    } else {
+      wsHand.forEach((cardId, i) => {
+        const chip = button(`#${String(cardId).padStart(3, '0')} ${nameOf(cardId)} ×`, () => {
+          wsHand.splice(i, 1);
+          wsVerifyResult = null;
+          wsExportCode = '';
+          playSfx('cancel');
+          renderWorkshop();
+        }, 'ws-hand-chip');
+        chip.dataset.wsHandIndex = String(i);
+        chip.dataset.cardId = String(cardId);
+        handChips.append(chip);
+      });
+    }
+    handSection.append(handChips);
+
+    // Actions: Verify Solvable, Test Play, Export QBP1 Code
+    const actionsRow = element('div', 'button-row ws-actions');
+    const verifyBtn = button(t('workshopVerify'), () => {
+      if (!wsHand.length) { wsError = t('workshopNeedHand'); wsVerifyResult = null; renderWorkshop(); return; }
+      try {
+        wsError = '';
+        wsVerifyResult = verifyPuzzleSolvable(buildWorkshopSpec());
+        playSfx(wsVerifyResult.solvable ? 'confirm' : 'cancel');
+      } catch (err) {
+        wsVerifyResult = null;
+        wsError = err instanceof Error ? err.message : String(err);
+      }
+      renderWorkshop();
+    });
+    verifyBtn.id = 'wsVerify';
+
+    const testPlayBtn = button(t('workshopTestPlay'), () => {
+      if (!wsHand.length) { wsError = t('workshopNeedHand'); renderWorkshop(); return; }
+      try {
+        const puzzle = specToCarnivalPuzzle(buildWorkshopSpec());
+        wsError = '';
+        returnToWorkshop = true;
+        playSfx('confirm');
+        open(puzzle);
+      } catch (err) {
+        wsError = err instanceof Error ? err.message : String(err);
+        renderWorkshop();
+      }
+    }, 'primary');
+    testPlayBtn.id = 'wsTestPlay';
+
+    const exportBtn = button(t('workshopExportCode'), () => {
+      if (!wsHand.length) { wsError = t('workshopNeedHand'); wsExportCode = ''; renderWorkshop(); return; }
+      try {
+        wsError = '';
+        wsExportCode = encodePuzzleCode(buildWorkshopSpec());
+        try { void navigator?.clipboard?.writeText?.(wsExportCode); } catch {}
+        playSfx('confirm');
+      } catch (err) {
+        wsExportCode = '';
+        wsError = err instanceof Error ? err.message : String(err);
+      }
+      renderWorkshop();
+    });
+    exportBtn.id = 'wsExportCode';
+    actionsRow.append(verifyBtn, testPlayBtn, exportBtn);
+
+    const blocks: HTMLElement[] = [headingRow, titleField, brushSection, cardPicker, wsBoardEl, handSection, actionsRow];
+
+    if (wsError) {
+      const errNode = element('p', 'warning ws-error', wsError);
+      errNode.id = 'wsError';
+      errNode.setAttribute('role', 'alert');
+      blocks.push(errNode);
+    }
+
+    if (wsVerifyResult) {
+      const box = element('p', wsVerifyResult.solvable ? 'ws-verify ws-verify--ok' : 'ws-verify ws-verify--warn');
+      box.id = 'wsVerifyStatus';
+      box.dataset.solvable = String(wsVerifyResult.solvable);
+      if (wsVerifyResult.solvable && wsVerifyResult.finalScores) {
+        const movesText = (wsVerifyResult.winningMoves ?? [])
+          .map(m => `${nameOf(m.cardId)}→${'ABC'[m.row]}${m.col + 1}`)
+          .join(' · ');
+        box.textContent = t('workshopSolvable', wsVerifyResult.finalScores[0], wsVerifyResult.finalScores[1], movesText || '—');
+      } else {
+        box.textContent = t('workshopUnsolvable', wsVerifyResult.exploredStates);
+      }
+      blocks.push(box);
+    }
+
+    if (wsExportCode) {
+      const expWrap = element('div', 'ws-export-box');
+      expWrap.append(element('p', 'muted', t('workshopCodeReady')));
+      const out = element('input', 'carnival-code-input') as HTMLInputElement;
+      out.id = 'wsExportOutput';
+      out.type = 'text';
+      out.readOnly = true;
+      out.value = wsExportCode;
+      out.onclick = () => out.select?.();
+      expWrap.append(out);
+      blocks.push(expWrap);
+    }
+
+    workshop.replaceChildren(...blocks);
+  }
+
+  function showWorkshop() {
+    pauseAudio();
+    attempt = null;
+    clearSelection();
+    previewGameKey = '';
+    previewGame = null;
+    applyLivePreview(null);
+    list.hidden = true;
+    stage.hidden = true;
+    workshop.hidden = false;
+    renderWorkshop();
+    workshop.querySelector<HTMLElement>('h2')?.focus({preventScroll: true});
   }
 
   function showList(focus?: CarnivalPuzzleId) {
@@ -360,7 +734,7 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
     (focus ? list.querySelector<HTMLElement>(`[data-puzzle-id="${focus}"]`) : list.querySelector<HTMLElement>('h2'))?.focus();
   }
 
-  function open(puzzle: CarnivalPuzzle<CarnivalPuzzleId>) {
+  function open(puzzle: AnyCarnivalPuzzle) {
     attempt = {puzzle, session: new PuzzleSession(puzzle)};
     clearSelection();
     lastBoard = null;
@@ -371,6 +745,7 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
     previewGame = null;
     feedback.replaceChildren();
     list.hidden = true;
+    workshop.hidden = true;
     stage.hidden = false;
     resumeAudio();
     renderAttempt();
@@ -380,6 +755,7 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
   function leave() {
     pauseAudio();
     attempt = null;
+    returnToWorkshop = false;
     clearSelection();
     lastBoard = null;
     focusedHand = 0;
@@ -389,6 +765,7 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
     previewGame = null;
     applyLivePreview(null);
     stage.hidden = true;
+    workshop.hidden = true;
     delete stage.dataset.carnivalPhase;
     delete stage.dataset.carnivalSelected;
     delete stage.dataset.carnivalPending;
@@ -423,8 +800,8 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
     stage.dataset.carnivalPhase = snapshot.phase;
     stage.dataset.carnivalSelected = selected === null ? '' : String(selected);
     stage.dataset.carnivalPending = pending ? String(pending.row * COLS + pending.col) : '';
-    title.textContent = localizedName(puzzle.titleKey, puzzle.englishTitle);
-    title.lang = title.textContent === puzzle.englishTitle ? 'en' : '';
+    title.textContent = isOfficialPuzzle(puzzle.id) ? localizedName(puzzle.titleKey, puzzle.englishTitle) : puzzle.englishTitle;
+    title.lang = isOfficialPuzzle(puzzle.id) && title.textContent === puzzle.englishTitle ? 'en' : '';
     legend.textContent = `${t('you')} ${scorePair(snapshot.score.scores)} ${t('opponent')}`;
     help.textContent = finished ? '' : !moves.length ? messages.noMoves
       : blockedAim ? t('inputPlacementBlocked')
@@ -520,7 +897,7 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
     confirm.hidden = finish.hidden = finished;
     finish.textContent = messages.finish;
     retry.textContent = messages.retry;
-    back.textContent = messages.list;
+    back.textContent = returnToWorkshop ? t('workshopBackToWorkshop') : messages.list;
     details.textContent = t('details');
     details.hidden = activeCardId() === undefined;
     if (snapshot.result) {
@@ -559,7 +936,7 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
   function finishPuzzle() {
     if (!attempt) return;
     const state = attempt.session.finish();
-    if (state.result?.status === 'passed') {
+    if (state.result?.status === 'passed' && isOfficialPuzzle(attempt.puzzle.id)) {
       cleared.add(attempt.puzzle.id);
       hooks.progress?.recordClear(attempt.puzzle.id, state.result.scores[0], state.result.scores[1]);
     }
@@ -671,7 +1048,8 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
           return true;
         }
       }
-      showList(attempt.puzzle.id);
+      if (returnToWorkshop) showWorkshop();
+      else showList(isOfficialPuzzle(attempt.puzzle.id) ? attempt.puzzle.id : undefined);
       return true;
     }
     if (action.type === 'menu') {

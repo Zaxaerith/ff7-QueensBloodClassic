@@ -17,7 +17,7 @@ EXACT = {
     '.github/workflows/publish-release.yml',
     'data/card-catalog.json', 'data/card-names.txt', 'data/card-index.json', 'data/rule-status-m6-a1.csv',
     'data/classic-models.json', 'data/classic-technical.json', 'data/classic-art-mapping.json',
-    'data/generator/r1a-recipes.json', 'data/generator/r1b-recipes.json',
+    'data/generator/r1a-recipes.json', 'data/generator/r1b-recipes.json', 'data/generator/r1c-token-recipes.json',
     'data/generator/r1b-dependencies.json', 'data/release/public-distribution-policy.json',
     'docs/GAMEPLAY.md', 'docs/LOCAL_AUDIO.md', 'docs/ART_PACK_CONTRACT.md', 'docs/ASSETS.md', 'docs/CLI.md',
     'docs/ENGINE.md', 'docs/LOCAL_ART_GENERATOR.md', 'docs/LOCAL_OUTPUTS.md',
@@ -42,7 +42,7 @@ EXACT = {
     'tools/qb-cli.mjs', 'tools/replay.mjs', 'tools/runtime.mjs',
     'tools/requirements-art.txt', 'tools/assets-cli.mjs',
     'tools/batch10_models.py', 'tools/batch11_models.py', 'tools/batch12_models.py',
-    'tools/batch13_models.py', 'tools/batch14_models.py',
+    'tools/batch13_models.py', 'tools/batch14_models.py', 'tools/token_models.py',
     'tools/public-source-check.py', 'tools/coverage.mjs', 'tools/sync-catalog.mjs',
 }
 PREFIXES = ('src/', 'site/', 'shared/', 'tests/', 'examples/', 'tools/qb_assets/', 'tools/ff7_assets/')
@@ -157,6 +157,10 @@ def main():
     )
     if {row['cardId'] for row in recipes} != set(range(1, 146)):
         raise SystemExit('Expected production routes for all 145 cards')
+    token_recipes = json.loads((ROOT / 'data/generator/r1c-token-recipes.json').read_text(encoding='utf-8'))['cards']
+    token_ids = {1010, 1040, 1056, 1057, 1092, 1093, 1094, 1110, 1125, 1134, 1961, 1962, 1963, 2051, 2052, 2053, 2056, 2110, 2125, 2134, 3134}
+    if len(token_recipes) != 21 or {row['cardId'] for row in token_recipes} != token_ids:
+        raise SystemExit('Expected production routes for all 21 derived tokens')
     card_index = json.loads((ROOT / 'data/card-index.json').read_text(encoding='utf-8'))
     if len(card_index['cards']) != 145:
         raise SystemExit('Card index must contain 145 rows')

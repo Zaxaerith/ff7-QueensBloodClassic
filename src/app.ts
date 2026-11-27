@@ -2,6 +2,7 @@ import {getLocale,localizePage,setLocale,t} from './i18n/index.js';
 import {isLocale,localeLabels,locales,resolveLocale} from './i18n/locales.js';
 import {bloodRankTitle,deckLabel,difficultyName,opponentName,presetName,recordedDeckLabel,seedLabel,survivalChallengeTitle} from './i18n/game-labels.js';
 import {shadowbloodQueen} from './boss-challengers.js';
+import {computeCareerCollection,validateCareerDeck} from './career.js';
 import {challengers} from './challengers.js';
 import {goldSaucerChallenges,survivalChallenges} from './gold-saucer-catalog.js';
 import {puzzleCatalog} from './puzzle-catalog.js';
@@ -126,6 +127,7 @@ function updateProgress(updater:(current:PlayerProgress)=>PlayerProgress){
   const error=writeProgress(storage,progress,progressRecoveryRaw);
   if(!error)progressRecoveryRaw=null;
   updateBloodRankBadge();
+  library.refresh();
 }
 let selectedDeck:SavedDeck=decks.decks.find(d=>d.id===decks.selectedId)??presetDeck();
 initDialog();
@@ -155,7 +157,14 @@ function chooseDeck(deck:SavedDeck){
     if(saved)notice(t("deckSelected", deckLabel(deck), selectedId?'':t("saveDeckForNextSession")));
   }else library.showHomeDeck(selectedDeck);
 }
-const library=mountLibrary({entries:()=>entries,visual:id=>resolveVisual(id),decks:()=>decks,save:saveDecks,choose:chooseDeck});
+const library=mountLibrary({
+  entries:()=>entries,
+  visual:id=>resolveVisual(id),
+  decks:()=>decks,
+  save:saveDecks,
+  choose:chooseDeck,
+  career:()=>config.careerMode?computeCareerCollection(progress):null,
+});
 const audio=createAudioController();
 const challenge=mountChallenge(()=>navigate('prepare'),id=>resolveVisual(id),()=>progress,cue=>audio.playSfx(cue));
 const audioConfig=readAudioConfig(safeRead(storage,STORAGE.audio).raw);
@@ -380,6 +389,7 @@ function applyConfig(){
   document.documentElement.dataset.reduceMotion=String(config.reduceMotion);
   document.documentElement.dataset.classicBanter=String(config.classicBanter);
   document.documentElement.dataset.crt=String(config.crtFilter);
+  document.documentElement.dataset.careerMode=String(config.careerMode);
 }
 document.querySelectorAll<HTMLButtonElement>('[data-route]').forEach(node=>{
   node.onclick=()=>{audio.playSfx('confirm');navigate(node.dataset.route as Route);};
@@ -417,6 +427,13 @@ function refreshLocalizedPage(){
 }
 $('bloodRankBadge').onclick=openHunterDossier;
 $('startGame').onclick=()=>{
+  if(config.careerMode){
+    const check=validateCareerDeck(selectedDeck.cards,computeCareerCollection(progress));
+    if(!check.ok){
+      library.showHomeDeck(selectedDeck);
+      return;
+    }
+  }
   const input=$<HTMLInputElement>('seed'),seed=input.value.trim()?Number(input.value):Date.now()>>>0;
   const npc=challenge.opponent();
   const settings:MatchSettings={deck:selectedDeck.cards,seed,difficulty:$<HTMLSelectElement>('difficulty').value as MatchSettings['difficulty'],first:$<HTMLSelectElement>('firstPlayer').value as MatchSettings['first']};
@@ -441,7 +458,8 @@ $<HTMLSelectElement>('textSize').value=config.textSize;
 $<HTMLInputElement>('reduceMotion').checked=config.reduceMotion;
 $<HTMLInputElement>('classicBanter').checked=config.classicBanter;
 $<HTMLInputElement>('crtFilter').checked=config.crtFilter;
-for(const id of ['density','textSize','reduceMotion','classicBanter','crtFilter','locale'])$(id).onchange=()=>{
+$<HTMLInputElement>('careerMode').checked=config.careerMode;
+for(const id of ['density','textSize','reduceMotion','classicBanter','crtFilter','careerMode','locale'])$(id).onchange=()=>{
   const locale=localeSelect.value;
   config={
     version:1,
@@ -451,9 +469,12 @@ for(const id of ['density','textSize','reduceMotion','classicBanter','crtFilter'
     reduceMotion:$<HTMLInputElement>('reduceMotion').checked,
     classicBanter:$<HTMLInputElement>('classicBanter').checked,
     crtFilter:$<HTMLInputElement>('crtFilter').checked,
+    careerMode:$<HTMLInputElement>('careerMode').checked,
   };
   if(id==='locale'){setLocale(config.locale??browserLocale());refreshLocalizedPage();}
-  applyConfig();notice(safeWrite(storage,STORAGE.config,config)?t('settingsStorageError'):t('settingsSaved'));
+  applyConfig();
+  if(id==='careerMode'){library.showHomeDeck(selectedDeck);library.refresh();}
+  notice(safeWrite(storage,STORAGE.config,config)?t('settingsStorageError'):t('settingsSaved'));
 };
 $('exportRecords').onclick=()=>downloadJson({version:1,records:history.records},'queens-blood-records.json');
 $('instructionsBtn').onclick=()=>{

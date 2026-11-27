@@ -1,9 +1,10 @@
 import {getLocale,t} from './i18n/index.js';
 import {displayName} from './i18n/card-names.js';
 import {byId, type Card} from './cards.js';
+import type {CareerCollection} from './career.js';
 import {createCardDetails, createCardView} from './card-view.js';
 import {analyzeDeckCurve} from './deck-code.js';
-import {deckCardAvailability, type LibraryEntry} from './ui-data.js';
+import {deckCardAvailability, formatCardUnlockHint, type LibraryEntry} from './ui-data.js';
 import {button, element} from './ui-dom.js';
 import type {CardVisual} from './visuals.js';
 
@@ -124,6 +125,8 @@ export function mountDeckInspector(
   let renderedLocale: string;
   const body = element('div', 'd4-inspector-body');
   const count = element('p', 'd4-copy-count');
+  const unlockHint = element('p', 'career-unlock-hint');
+  unlockHint.hidden = true;
   const reason = element('p', 'warning d4-limit');
   const controls = element('div', 'button-row d4-inspector-actions');
   const details = button(t("fullDetails"), () => { if (current) showCard(current.id); });
@@ -136,10 +139,10 @@ export function mountDeckInspector(
     controls.append(add, remove);
   }
   controls.append(details);
-  host.append(body, count, reason, controls);
+  host.append(body, count, unlockHint, reason, controls);
 
   return {
-    update(entry: LibraryEntry | undefined, cards: readonly number[]) {
+    update(entry: LibraryEntry | undefined, cards: readonly number[], career?: CareerCollection | null) {
       details.textContent=t('fullDetails');add.textContent=t('addOne');remove.textContent=t('removeOne');
       const locale=getLocale();
       if (renderedLocale!==locale || entry?.id !== current?.id || entry?.card !== rendered || !body.firstChild) {
@@ -155,9 +158,20 @@ export function mountDeckInspector(
         }
       }
       current = entry;
-      const availability = entry ? deckCardAvailability(cards, entry.id) : null;
+      const ownedCap = career && entry && entry.id <= 145 ? (career.ownedCopies.get(entry.id) ?? 0) : undefined;
+      const maxCap = entry?.card?.rarity === 'legendary' ? 1 : 2;
+      const availability = entry ? deckCardAvailability(cards, entry.id, ownedCap) : null;
       count.hidden = !availability;
-      count.textContent = availability ? t("deckCopyCounts", availability.count, edits ? t("copiesAvailableSuffix", availability.available) : '') : '';
+      const ownedSuffix = ownedCap !== undefined ? ` · ${t('careerOwnedRatio', ownedCap, maxCap)}` : '';
+      count.textContent = availability ? t("deckCopyCounts", availability.count, edits ? t("copiesAvailableSuffix", availability.available) : '') + ownedSuffix : '';
+      if (ownedCap !== undefined && entry && ownedCap < maxCap) {
+        const hintText = formatCardUnlockHint(entry.id);
+        unlockHint.textContent = hintText ?? '';
+        unlockHint.hidden = !hintText;
+      } else {
+        unlockHint.textContent = '';
+        unlockHint.hidden = true;
+      }
       reason.hidden = !edits || !availability?.reason;
       reason.textContent = availability?.reason ?? '';
       const focused = document.activeElement;

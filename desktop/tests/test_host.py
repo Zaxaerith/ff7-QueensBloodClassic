@@ -368,10 +368,15 @@ emit(dict(event='card-success',cardId=41));emit(dict(event='build-result',ok=Tru
         return self.jobs.snapshot()
 
     def test_card_ids_are_arguments_not_shell(self):
-        for value in ['all; echo oops', '1,1', '../x', '146', True]:
+        for value in ['all; echo oops', '1,1', '../x', '146', '999', '1000', True]:
             with self.assertRaises(ValueError):
                 card_selection(value)
         self.assertEqual(card_selection('086,041')[0], '041,086')
+        self.assertEqual(card_selection('2053,041,1010'), ('041,1010,2053', [41, 1010, 2053]))
+        self.assertEqual(len(card_selection('numbered')[1]), 145)
+        self.assertEqual(len(card_selection('all')[1]), 166)
+        self.assertEqual(self.jobs.names[1057], 'Resurrected Amalgam')
+        self.assertEqual(self.jobs.names[2053], 'Elemental (rank 3)')
 
     def test_success_and_no_overwrite(self):
         self.jobs.start('build', source='ok', cards='041')

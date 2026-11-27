@@ -24,7 +24,7 @@ def main(argv=None):
         p.add_argument('--source', required=True, help='Selected Steam FF7 Original installation directory; read only')
         p.add_argument('--json', action='store_true', help='JSON output (already the default)')
         if command != 'inspect':
-            p.add_argument('--cards', required=True, help='Stable IDs such as 041,086,095 or all (001..145)')
+            p.add_argument('--cards', required=True, help='Stable IDs such as 041,086,1010, numbered (001..145), or all (166 cards: 001..145 + 21 tokens)')
         if command == 'build':
             p.add_argument('--out', required=True, help='New private output directory, never an existing pack')
             p.add_argument('--jsonl', action='store_true', help='JSONL progress (already the build default)')

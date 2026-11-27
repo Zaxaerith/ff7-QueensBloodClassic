@@ -264,3 +264,221 @@
   .carnival-actions button { min-height: 44px; }
   .carnival-inspector { padding: 7px 10px; }
 }
+
+/* ------------------------------------------------------------------ */
+/* 3. Card Carnival QBP1 Importer & Visual Puzzle Workshop             */
+/* ------------------------------------------------------------------ */
+.carnival-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.carnival-filter-row .carnival-filters {
+  margin-top: 0;
+}
+.carnival-workshop-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.carnival-tool-btn {
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: .84rem;
+}
+
+.carnival-code-dialog {
+  display: grid;
+  gap: 10px;
+}
+.carnival-code-dialog p { margin: 0; }
+.carnival-code-input {
+  width: 100%;
+  padding: 8px 10px;
+  font-family: "Consolas", "Cascadia Mono", ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: .04em;
+  color: #f4f8ff;
+  background: #050c2a;
+  border: 1px solid var(--silver, #dfe8fa);
+  border-radius: 3px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .75);
+}
+.carnival-code-input:focus-visible {
+  outline: 2px solid var(--gold, #f8dc82);
+  outline-offset: 2px;
+}
+.carnival-code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.carnival-workshop {
+  max-width: 66rem;
+  margin: auto;
+  display: grid;
+  gap: 12px;
+}
+.ws-title-field {
+  display: grid;
+  gap: 4px;
+  max-width: 28rem;
+}
+.ws-section-label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  color: var(--gold, #f8dc82);
+  text-shadow: 1px 1px 0 #020514;
+}
+.ws-brushes {
+  padding: 9px 11px;
+  border: 1px solid rgba(143, 163, 208, .44);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(6, 15, 48, .85), rgba(4, 10, 32, .9));
+}
+.ws-brush-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ws-brush-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: .82rem;
+}
+.ws-brush-btn.is-active {
+  border-color: var(--gold, #f8dc82);
+  box-shadow: 0 0 10px rgba(78, 242, 210, .3);
+}
+.ws-card-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ws-card-search {
+  flex: 0 1 180px;
+  min-width: 130px;
+}
+.ws-card-select {
+  flex: 1 1 240px;
+  min-width: 180px;
+}
+
+.ws-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 44rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 10px;
+  border: 2px solid var(--silver, #dfe8fa);
+  border-radius: 4px;
+  background: linear-gradient(155deg, #101b3d 0%, #070d24 100%);
+  box-shadow: inset 0 0 0 1px #526696, 0 8px 22px rgba(2, 5, 18, .75);
+}
+.ws-tile {
+  position: relative;
+  aspect-ratio: .72;
+  min-height: 84px;
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border: 1px solid rgba(120, 146, 204, .45);
+  border-radius: 3px;
+  background: linear-gradient(155deg, #162447, #0b142d);
+  cursor: pointer;
+}
+.ws-tile:hover,
+.ws-tile:focus-visible {
+  border-color: var(--gold, #f8dc82);
+  box-shadow: 0 0 10px rgba(248, 220, 130, .35);
+}
+.ws-tile.pawn-0,
+.ws-tile.owner-0 {
+  border-color: rgba(78, 242, 210, .7);
+  background: linear-gradient(155deg, #0d3240, #071e2a);
+}
+.ws-tile.pawn-1,
+.ws-tile.owner-1 {
+  border-color: rgba(255, 100, 126, .72);
+  background: linear-gradient(155deg, #421329, #240a1a);
+}
+.ws-tile .qb-card {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ws-empty-coord {
+  font-size: .78rem;
+  font-weight: 700;
+  color: rgba(168, 190, 232, .52);
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-hand-section {
+  padding: 9px 11px;
+  border: 1px solid rgba(143, 163, 208, .4);
+  border-radius: 3px;
+  background: rgba(5, 12, 38, .78);
+}
+.ws-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ws-hand-empty { margin: 0; font-size: .84rem; }
+.ws-hand-chip {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: .82rem;
+  border-color: var(--teal, #4ef2d2);
+  color: #e6fff9;
+}
+.ws-hand-chip:hover {
+  border-color: #ff8aa0;
+  color: #ffd8e0;
+}
+
+.ws-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ws-verify {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 3px;
+  font-size: .88rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-shadow: 1px 1px 0 #020514;
+}
+.ws-verify--ok {
+  border: 1px solid #5effb8;
+  background: linear-gradient(90deg, rgba(14, 78, 66, .9), rgba(8, 44, 48, .92));
+  color: #dcfff0;
+}
+.ws-verify--warn {
+  border: 1px solid #ff9eaf;
+  background: linear-gradient(90deg, rgba(108, 22, 44, .9), rgba(62, 12, 34, .92));
+  color: #ffe2e8;
+}
+.ws-export-box {
+  display: grid;
+  gap: 6px;
+  padding: 9px 11px;
+  border: 1px solid var(--gold, #f8dc82);
+  border-radius: 3px;
+  background: rgba(7, 18, 56, .88);
+}
+.ws-export-box p { margin: 0; font-size: .82rem; }

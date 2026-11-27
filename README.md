@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md)
 
-An unofficial, open-source single-player card game inspired by Queen’s Blood. Version **1.2.0** provides the expanded Classic candidate experience.
+An unofficial, open-source single-player card game inspired by Queen’s Blood. Version **1.3.0** provides the expanded Classic candidate experience.
 
 ## Features
 
@@ -12,8 +12,9 @@ An unofficial, open-source single-player card game inspired by Queen’s Blood. 
 - Live Hover Move Preview (row/total score delta and destruction crosshair warnings), 1997 FF7 classic floating battle numbers, pixel shatter destroy VFX, classic FF7 blue-box pre/post-match banter, and an optional PS1 CRT scanline filter.
 - An 11-language interface, FrameUI v3 (1997 FF7 OG classic windows unified with the Rebirth tabletop), and procedural Web Audio PS1-style synth SFX.
 - Optional local BGM playback with volume and mute settings; no music files are included.
-- Card Carnival includes 22 playable Classic-candidate puzzles.
-- Candidate local generation routes for all 145 Classic Art cards.
+- Card Carnival includes 22 Classic-candidate puzzles and a Puzzle Workshop with DFS solvability verification and `QBP1-` share codes.
+- Optional Career Collection Mode unlocks all 145 numbered cards through World Challengers, Boss, Tournament, Card Carnival, and Gold Saucer.
+- Local generation supports 166 cards (145 numbered and 21 derived tokens), with documented substitutes and three procedural PS1-style crystal tokens.
 
 Some complex card interactions remain candidates. #066 Two Face feedback and #134 J-Squad details still need verification against the original game.
 

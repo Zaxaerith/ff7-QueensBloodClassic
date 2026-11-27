@@ -79,12 +79,18 @@ class GeneratorTests(unittest.TestCase):
 
     def test_stable_id_routing_and_scope(self):
         self.assertEqual(parse_cards('141,041,086'), [41, 86, 141])
-        for bad in ('0', '146', '041,41', 'Cloud', '41,', '../41'):
+        self.assertEqual(parse_cards('2053,041,1010'), [41, 1010, 2053])
+        self.assertEqual(len(parse_cards('numbered')), 145)
+        self.assertEqual(len(parse_cards('all')), 166)
+        for bad in ('0', '146', '999', '1000', '041,41', 'Cloud', '41,', '../41'):
             with self.assertRaises(ValueError): parse_cards(bad)
-        result = plan(Sources(self.game), [1, 41, 95, 106, 135, 141])
+        result = plan(Sources(self.game), [1, 41, 95, 106, 135, 141, 1010, 2051])
         self.assertEqual(result['cards'][0]['status'], 'blocked-source')
         self.assertEqual(result['cards'][4]['requiredEntries']['world'], ['aja.hrc', 'asc.a'])
+        self.assertEqual(result['cards'][6]['status'], 'blocked-source')
+        self.assertEqual(result['cards'][7]['status'], 'ready')
         self.assertEqual(requirements(load_recipes()[1][106]), {})
+        self.assertEqual(requirements(load_recipes()[1][2051]), {})
 
     def test_ambiguous_install_is_not_silently_selected(self):
         install(self.game, 'workingdir/data')
@@ -161,26 +167,56 @@ class GeneratorTests(unittest.TestCase):
     def test_no_review_cache_private_config_or_subprocess_import(self):
         for s in load_recipes()[1].values():
             self.assertNotIn('reference', s); self.assertNotIn('fanRecipe', s)
-        for p in (ROOT/'tools/qb_assets').glob('*.py'):
+        for p in list((ROOT/'tools/qb_assets').glob('*.py')) + [ROOT/'tools/token_models.py']:
             text = p.read_text(encoding='utf-8')
             ast.parse(text, feature_version=(3, 11))
             self.assertNotIn('subprocess', text if p.name!='cli.py' else text.replace('subprocess', ''))
             self.assertNotIn('.research-cache', text); self.assertNotIn('qb.local.json', text)
+            self.assertNotIn('private-assets', text if p.name!='core.py' else text.replace('private-assets', ''))
 
-    def test_all_numbered_routes_preserve_r1a_and_source_categories(self):
+    def test_all_numbered_and_token_routes_preserve_r1a_and_source_categories(self):
         from collections import Counter
+        from token_models import TOKEN_IDS
         _, cards = load_recipes()
-        self.assertEqual(set(cards), set(range(1, 146)))
+        self.assertEqual(set(cards), set(range(1, 146)) | set(TOKEN_IDS))
+        self.assertEqual(len(cards), 166)
         original = json.loads((ROOT/'data/generator/r1a-recipes.json').read_text(encoding='utf-8'))
         for s in original['cards']:self.assertEqual(cards[s['cardId']], s)
         self.assertEqual(requirements(cards[76])['battle'], ['fvaa','fvda','fwaa','fwda','fxaa','fxda'])
         self.assertEqual(requirements(cards[136]), {})
         self.assertEqual(set(requirements(cards[139])), {'field','bindings'})
+        self.assertEqual(requirements(cards[1092])['battle'], ['ryaa', 'ryda'])
+        self.assertEqual(requirements(cards[1961])['magic'],
+                         ['ff7/data/battle/summon/siva/ice_1.p', 'ff7/data/battle/summon/siva/ice_1.rsd', 'water1.tex'])
+        self.assertEqual(requirements(cards[1110]), {'battle': ['rvaa', 'rvcq', 'rvda'], 'magic': ['mogdat.a00', 'mogdat.d']})
+        self.assertEqual(requirements(cards[2051]), {})
+        self.assertEqual(requirements(cards[2052]), {})
+        self.assertEqual(requirements(cards[2053]), {})
         result = plan(Sources(self.game), list(range(1,146)))
         self.assertEqual(len(result['cards']),145)
         self.assertEqual(Counter(c['sourceClass'] for c in result['cards']),
                          {'og-and-procedural-layers':121,'authored-only':19,'mixed-og-and-authored':5})
         self.assertFalse(result['ok'])  # Six-root fixture is not a full installation.
+        all_plan = plan(Sources(self.game), parse_cards('all'))
+        self.assertEqual(len(all_plan['cards']), 166)
+        self.assertEqual(Counter(c['sourceClass'] for c in all_plan['cards']),
+                         {'og-and-procedural-layers':139,'authored-only':22,'mixed-og-and-authored':5})
+
+    def test_token_fan_effect_elementals_build_from_code_only(self):
+        from qb_assets.production import produce
+        out = self.root/'fan-elementals'
+        report = build(Sources(self.game), [2051, 2052, 2053], out, lambda _: None, producer=produce)
+        self.assertTrue(report['ok'], report['failures'])
+        self.assertEqual(report['completedCards'], [2051, 2052, 2053])
+        manifest = json.loads((out/'visual-manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual([c['cardId'] for c in manifest['cards']], [2051, 2052, 2053])
+        for row in manifest['cards']:
+            self.assertEqual(row['portraitPath'], f'portraits/token-{row["cardId"]}.png')
+            self.assertIsNone(row['preview3dPath'])
+            self.assertIsNone(row['ff7OriginalEntityId'])
+            self.assertTrue((out/row['portraitPath']).is_file())
+        for f in report['generatedFiles']:
+            self.assertEqual(f['sha256'], digest(out/f['path']))
 
     def test_all_authored_constructors_build_from_code_only(self):
         from qb_assets.production import authored

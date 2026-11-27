@@ -11,12 +11,17 @@ import threading
 import time
 from pathlib import Path
 from assets import ROOT, digest
+from token_models import TOKEN_IDS
 from . import VERSION
 from .sources import requirements
 
 CONFIG = ROOT/'data/generator/r1a-recipes.json'
 EXTENSION = ROOT/'data/generator/r1b-recipes.json'
+TOKEN_EXTENSION = ROOT/'data/generator/r1c-token-recipes.json'
 INDEX = ROOT/'data/card-index.json'
+NUMBERED_IDS = tuple(range(1, 146))
+ALL_CARD_IDS = NUMBERED_IDS + TOKEN_IDS
+ALL_CARD_SET = frozenset(ALL_CARD_IDS)
 
 
 class Cancelled(Exception):
@@ -46,17 +51,29 @@ def load_recipes():
         if card['cardId'] in recipes:
             raise ValueError('DUPLICATE_RECIPE_CARD_ID')
         recipes[card['cardId']] = card
-    if set(recipes) != set(range(1, 146)):
+    if set(recipes) != set(NUMBERED_IDS):
         raise ValueError('INCOMPLETE_NUMBERED_RECIPE_COVERAGE')
+    token_extension = json.loads(TOKEN_EXTENSION.read_text(encoding='utf-8'))
+    if (token_extension.get('schema') != config['schema'] or token_extension.get('version') != 1
+            or token_extension.get('resolution') != config['resolution']):
+        raise ValueError('UNSUPPORTED_TOKEN_RECIPE_EXTENSION')
+    for card in token_extension['cards']:
+        if card['cardId'] in recipes:
+            raise ValueError('DUPLICATE_RECIPE_CARD_ID')
+        recipes[card['cardId']] = card
+    if set(recipes) != set(ALL_CARD_IDS):
+        raise ValueError('INCOMPLETE_TOKEN_RECIPE_COVERAGE')
     return config, recipes
 
 
 def parse_cards(value):
     if value == 'all':
-        return list(range(1, 146))
+        return list(ALL_CARD_IDS)
+    if value == 'numbered':
+        return list(NUMBERED_IDS)
     tokens = value.split(',')
-    if not tokens or any(not re.fullmatch(r'\d{1,3}', t) or not 1 <= int(t) <= 145 for t in tokens):
-        raise ValueError('INVALID_CARD_IDS: use 041,086 or all (001..145)')
+    if not tokens or any(not re.fullmatch(r'\d{1,4}', t) or int(t) not in ALL_CARD_SET for t in tokens):
+        raise ValueError('INVALID_CARD_IDS: use 041,086,1010, numbered (001..145), or all (166 cards)')
     ids = [int(t) for t in tokens]
     if len(ids) != len(set(ids)):
         raise ValueError('DUPLICATE_CARD_ID')
@@ -75,20 +92,30 @@ def plan(sources, cards):
     archives = {r['role']: r for r in inspection['archives']}
     rows = []
     for cid in cards:
-        reference = index[cid]
-        row = dict(cardId=cid, name=reference['name'], sourceClass=reference['className'],
-                   declaredArchiveRoles=reference['archiveRoles'])
+        reference = index.get(cid)
+        spec = recipes.get(cid)
+        if reference is not None:
+            row = dict(cardId=cid, name=reference['name'], sourceClass=reference['className'],
+                       declaredArchiveRoles=reference['archiveRoles'])
+        elif spec is not None:
+            row = dict(cardId=cid, name=spec['name'],
+                       sourceClass=spec.get('sourceClass', 'og-and-procedural-layers'),
+                       declaredArchiveRoles=sorted(requirements(spec)))
+        else:
+            row = dict(cardId=cid, name='Unknown', sourceClass='unknown', declaredArchiveRoles=[])
         if cid not in recipes:
             row.update(status='not-supported', reason='No integrated production recipe')
         else:
-            spec = recipes[cid]; entries = requirements(spec); problems = []
+            entries = requirements(spec); problems = []
             for role, names in entries.items():
                 a = archives[role]
                 if a['status'] != 'validated' and not (a['status'] == 'missing-entries' and not set(names).intersection(a['missingEntries'])):
                     problems.append(dict(role=role, status=a['status'], path=a.get('path'),
                                          reason=a.get('reason'), missingEntries=sorted(set(names).intersection(a.get('missingEntries', [])))))
+            default_identity = (dict(acceptance=reference['acceptance'], route=reference['route'])
+                                if reference is not None else dict(acceptance='HUMAN REVIEW PENDING', route='token'))
             row.update(kind=spec['kind'], requiredEntries=entries, recipeOrigin=spec['origin'],
-                       identity=spec.get('identityRecord', dict(acceptance=reference['acceptance'], route=reference['route'])),
+                       identity=spec.get('identityRecord', default_identity),
                        status='blocked-source' if problems else 'ready', problems=problems,
                        validation='LGP structure and minimum entry identities; full mesh/animation validation occurs during build')
         rows.append(row)
@@ -133,7 +160,7 @@ def build(sources, cards, output, emit, cancel_file=None, producer=None, cancell
     report = dict(schema='qb-local-asset-report', version=1, generator=VERSION, ok=False,
                   status='in-progress', requestedCards=cards, completedCards=[], models=[], failures=[],
                   recipeConfigSha256=digest(CONFIG), recipeExtensionSha256=digest(EXTENSION),
-                  generatorDependenciesSha256=digest(ROOT/'data/generator/r1b-dependencies.json'),
+                  recipeTokenExtensionSha256=digest(TOKEN_EXTENSION),
                   readOnlySources=True, referencesRead=False,
                   privateUseOnly=True, approval='Technical reconstruction only; existing art acceptance is unchanged',
                   runtime=dict(python=sys.version.split()[0], pillow=PIL.__version__))
@@ -170,15 +197,19 @@ def build(sources, cards, output, emit, cancel_file=None, producer=None, cancell
         for cid in cards:
             check_cancel()
             stamp = time.monotonic(); spec = recipes[cid]
+            is_token = cid >= 1000
+            folder_name = f'token-{cid}' if is_token else f'{cid:03d}'
+            staging_name = f'.token-{cid}-incomplete' if is_token else f'.card-{cid:03d}-incomplete'
+            portrait = f'portraits/token-{cid}.png' if is_token else f'portraits/card-{cid:03d}.png'
             emit(dict(event='card-start', cardId=cid, kind=spec['kind'], inputs=requirements(spec),
-                      authored=spec['kind']=='original' or spec.get('fanProvenance')=='FAN_ORIGINAL'))
+                      authored=spec['kind']=='original' or spec.get('fanProvenance') in ('FAN_ORIGINAL', 'ps1-original-fan-effect')))
             try:
                 entries = requirements(spec)
                 status = sources.inspect(entries, entries)
                 bad = [r for r in status['archives'] if r['required'] and r['status'] != 'validated']
                 if bad:
                     raise ValueError('SOURCE_PRECHECK_FAILED: '+json.dumps(bad, ensure_ascii=False))
-                staging = out/f'.card-{cid:03d}-incomplete'
+                staging = out/staging_name
                 staging.mkdir()
                 dirty[:] = [staging]
                 for archive in sources.archives.values():
@@ -188,21 +219,23 @@ def build(sources, cards, output, emit, cancel_file=None, producer=None, cancell
                 check_cancel()
                 for name in ('subject.png', 'illustration.png'):
                     if not (staging/name).is_file():
-                        raise ValueError(f'MISSING_GENERATED_FILE: {cid:03d}/{name}')
+                        raise ValueError(f'MISSING_GENERATED_FILE: {folder_name}/{name}')
                 json_write(staging/'source-report.json', record)
-                staging.rename(out/f'{cid:03d}')
-                portrait = f'portraits/card-{cid:03d}.png'
-                dirty[:] = [out/f'{cid:03d}', out/portrait]
-                (out/portrait).write_bytes((out/f'{cid:03d}/illustration.png').read_bytes())
-                entity = (f'ff7-original:{spec["kind"]}:{spec["skeleton"]}'
-                          if spec.get('skeleton') and spec['kind'] in ('battle', 'field', 'world', 'magic')
-                          and not spec.get('originalSubstitute') else None)
+                staging.rename(out/folder_name)
+                dirty[:] = [out/folder_name, out/portrait]
+                (out/portrait).write_bytes((out/f'{folder_name}/illustration.png').read_bytes())
+                if 'ff7OriginalEntityId' in spec:
+                    entity = spec['ff7OriginalEntityId']
+                else:
+                    entity = (f'ff7-original:{spec["kind"]}:{spec["skeleton"]}'
+                              if spec.get('skeleton') and spec['kind'] in ('battle', 'field', 'world', 'magic')
+                              and not spec.get('originalSubstitute') else None)
                 manifest['cards'].append(dict(cardId=cid, ff7OriginalEntityId=entity, portraitPath=portrait,
                                               modelSources={}, preview3dPath=None))
                 report['completedCards'].append(cid)
                 elapsed = round(time.monotonic()-stamp, 3)
                 report['models'].append(dict(cardId=cid, kind=spec['kind'], status='built', seconds=elapsed,
-                                             sourceReport=f'{cid:03d}/source-report.json', origin=spec['origin']))
+                                             sourceReport=f'{folder_name}/source-report.json', origin=spec['origin']))
                 checkpoint()
                 emit(dict(event='card-success', cardId=cid, seconds=elapsed, portrait=portrait))
             except Cancelled:

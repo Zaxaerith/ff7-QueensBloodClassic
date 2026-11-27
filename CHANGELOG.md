@@ -2,6 +2,13 @@
 
 This file tracks user-facing project state. Internal cleanup and unpublished source preparation do not change the released game.
 
+## v1.3.0 — 2026-11-27
+
+- The local FF7 Original Art Pack generator and Windows launcher support 166 cards: 145 numbered and 21 derived tokens, with documented substitutes and three procedural PS1-style crystals.
+- Added optional Career Collection Mode to unlock all 145 numbered cards across World Challengers, Boss, Tournament, Card Carnival, and Gold Saucer.
+- Added the Card Carnival Puzzle Workshop, DFS solvability verification, and `QBP1-` puzzle share codes.
+- 本地卡图生成器和 Windows 启动器支持 166 张卡；新增生涯收藏模式、谜题工坊、DFS 可解性验证及 `QBP1-` 分享码。
+
 ## v1.2.0 — 2026-11-27
 
 - Expanded World Tour to all 33 Rebirth world challengers across 9 regions (including the 6 Keepers of the Cruor), added Blood Hunter Rank 1–12 progression, and added the Region Filter bar.

@@ -64,11 +64,11 @@
         <span class="task-badge" id="task-badge">IDLE</span>
       </div>
       <p class="task-status-line" id="status">等待操作</p>
-      <div class="mako-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="145" aria-valuenow="0" id="mako-bar-wrap">
+      <div class="mako-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="166" aria-valuenow="0" id="mako-bar-wrap">
         <div class="mako-bar-fill" id="mako-bar-fill"></div>
         <span class="mako-bar-text" id="mako-bar-text">0%</span>
       </div>
-      <progress id="progress" class="sr-only" value="0" max="145"></progress>
+      <progress id="progress" class="sr-only" value="0" max="166"></progress>
       <div class="task-meta-row">
         <p class="task-current" id="current"></p>
         <button type="button" id="cancel" class="og-btn og-btn-danger" hidden>
@@ -97,7 +97,7 @@
             <h3 data-i18n="buildCardTitle">从 FF7 Original 目录一键构建</h3>
             <span class="card-tag" data-i18n="buildCardTag">首次推荐</span>
           </div>
-          <p class="card-desc" data-i18n="buildCardDesc">支持 Steam 英文版 FF7 Original。离线解析本地 LGP 档案生成 145 张卡图，输出至独立用户数据目录，原安装文件只读。</p>
+          <p class="card-desc" data-i18n="buildCardDesc">支持 Steam 英文版 FF7 Original。离线解析本地 LGP 档案生成 166 张完整卡图（145 编号卡 + 21 衍生卡），输出至独立用户数据目录，原安装文件只读。</p>
 
           <div class="path-box">
             <span class="path-label" data-i18n="sourceLabel">当前游戏目录</span>
@@ -115,7 +115,7 @@
 
           <div class="actions primary-action-row">
             <button type="button" id="build" class="og-btn og-btn-mako" data-job>
-              <span class="btn-label" data-i18n="oneClickBuild">一键校验并生成 145 张卡图</span>
+              <span class="btn-label" data-i18n="oneClickBuild">一键校验并生成 166 张完整卡图（145 编号卡 + 21 衍生卡）</span>
             </button>
           </div>
 
@@ -127,13 +127,13 @@
                   <span class="btn-label" data-i18n="inspectOnly">仅检查档案</span>
                 </button>
                 <button type="button" id="plan" class="og-btn og-btn-compact" data-job>
-                  <span class="btn-label" data-i18n="planSource">检查 145 卡计划</span>
+                  <span class="btn-label" data-i18n="planSource">检查 166 卡计划</span>
                 </button>
               </div>
               <div class="subset-row">
                 <label class="subset-label" for="cards" data-i18n="subsetLabel">指定卡牌编号（逗号分隔）</label>
                 <div class="subset-controls">
-                  <input id="cards" type="text" value="041,086,106" maxlength="580" aria-label="Card IDs">
+                  <input id="cards" type="text" value="041,086,106" maxlength="900" aria-label="Card IDs">
                   <button type="button" id="build-subset" class="og-btn og-btn-compact" data-job>
                     <span class="btn-label" data-i18n="buildSubset">生成指定卡牌…</span>
                   </button>

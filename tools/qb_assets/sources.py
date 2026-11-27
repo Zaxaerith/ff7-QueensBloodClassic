@@ -3,6 +3,7 @@ SPDX-License-Identifier: GPL-3.0-only
 """
 from pathlib import Path
 from assets import Archive, descend
+from token_models import resolve_lgp_entry
 
 LAYOUTS = {
     'battle': [('battle', 'battle.lgp')],
@@ -85,7 +86,8 @@ class Sources:
             else:
                 try:
                     a = self.get(role)
-                    missing = [n for n in entries.get(role, []) if len(a.entries.get(n.lower(), [])) != 1]
+                    missing = [n for n in entries.get(role, [])
+                               if (resolve_lgp_entry(a, n) is None if '/' in n else len(a.entries.get(n.lower(), [])) != 1)]
                     row.update(path=str(a.path), sha256=a.sha256, size=a.path.stat().st_size,
                                entryCount=a.inventory['entry_count'], status='missing-entries' if missing else 'validated',
                                missingEntries=missing)
@@ -115,17 +117,19 @@ def requirements(spec):
     if 'instances' not in spec and spec['kind'] != 'original':
         sources = [dict(kind=spec['kind'], resource=spec['skeleton'],
                         animation=spec.get('animation'), field=spec.get('bindingField'), weapon=spec.get('weapon'),
-                        components=spec.get('components'))]
+                        components=spec.get('components'), extraEntries=spec.get('extraEntries'))]
     for s in sources:
         role = s['kind']
         result.setdefault(role, []).extend(s.get('components') or [s['resource']])
+        if s.get('extraEntries'):
+            result[role].extend(s['extraEntries'])
         if s.get('animation'):
             result[role].append(s['animation'])
         if s.get('weapon'):
             result[role].append(s['weapon'])
         if role == 'battle':
             result[role].extend(resource[:2]+'da' for resource in (s.get('components') or [s['resource']]))
-        if role == 'magic':
+        if role == 'magic' and s['resource'].endswith('.d'):
             result[role].append(s['resource'][:-2] + '.a00')
         if s.get('field'):
             result.setdefault('bindings', []).append(s['field'])

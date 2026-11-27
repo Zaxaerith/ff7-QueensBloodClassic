@@ -21,15 +21,54 @@ from pack import verify_pack
 CLI_BOOTSTRAP = "import sys,runpy,pathlib; entry=sys.argv.pop(1); sys.path.insert(0,str(pathlib.Path(entry).parent)); sys.argv[0]=entry; runpy.run_path(entry,run_name='__main__')"
 
 
+TOKEN_IDS = (
+    1010, 1040, 1056, 1057, 1092, 1093, 1094,
+    1110, 1125, 1134,
+    1961, 1962, 1963,
+    2051, 2052, 2053, 2056,
+    2110, 2125, 2134, 3134,
+)
+TOKEN_NAMES = {
+    1010: 'Mandragora Minion',
+    1040: 'Heatseeker Minion',
+    1056: 'Grangalan Junior',
+    1057: 'Resurrected Amalgam',
+    1092: 'Moogle',
+    1093: 'The Tiny Bronco',
+    1094: 'Galian Beast',
+    1110: 'Moogle Mage',
+    1125: 'Cacneo',
+    1134: 'Hype Johnnys I',
+    1961: 'Diamond Dust 2',
+    1962: 'Diamond Dust 4',
+    1963: 'Diamond Dust 6',
+    2051: 'Elemental (rank 1)',
+    2052: 'Elemental (rank 2)',
+    2053: 'Elemental (rank 3)',
+    2056: 'Baby Grangalan',
+    2110: 'Moogle Bard',
+    2125: 'Donberry',
+    2134: 'Hype Johnnys II',
+    3134: 'Hype Johnnys III',
+}
+NUMBERED_IDS = tuple(range(1, 146))
+ALL_CARD_IDS = NUMBERED_IDS + TOKEN_IDS
+ALL_CARD_SET = frozenset(ALL_CARD_IDS)
+
+
 def card_selection(value):
     if value == 'all':
-        return 'all', list(range(1, 146))
-    if not isinstance(value, str) or not re.fullmatch(r'\d{1,3}(,\d{1,3}){0,144}', value):
-        raise ValueError('Use all or card IDs such as 041,086,106')
+        return 'all', list(ALL_CARD_IDS)
+    if value == 'numbered':
+        return 'numbered', list(NUMBERED_IDS)
+    if not isinstance(value, str) or not re.fullmatch(r'\d{1,4}(,\d{1,4}){0,165}', value):
+        raise ValueError('Use all, numbered, or card IDs such as 041,086,1010')
     cards = [int(x) for x in value.split(',')]
-    if len(cards) != len(set(cards)) or any(not 1 <= x <= 145 for x in cards):
-        raise ValueError('Card IDs must be unique and between 001 and 145')
-    return ','.join(f'{x:03}' for x in sorted(cards)), sorted(cards)
+    if len(cards) != len(set(cards)) or any(x not in ALL_CARD_SET for x in cards):
+        raise ValueError('Card IDs must be unique valid numbered (001..145) or token IDs')
+    ordered = sorted(cards)
+    formatted = ','.join(f'{x:03}' if x <= 145 else str(x) for x in ordered)
+    return formatted, ordered
 
 
 class Jobs:
@@ -45,6 +84,11 @@ class Jobs:
         self._process = None
         self.result_pack = None
         self.names = {c['cardId']: c['name'] for c in json.loads((self.root / 'data/card-index.json').read_text('utf-8'))['cards']}
+        self.names.update(TOKEN_NAMES)
+        token_recipes = self.root / 'data/generator/r1c-token-recipes.json'
+        if token_recipes.is_file():
+            for card in json.loads(token_recipes.read_text('utf-8')).get('cards', []):
+                self.names[card['cardId']] = card['name']
 
     @property
     def busy(self):

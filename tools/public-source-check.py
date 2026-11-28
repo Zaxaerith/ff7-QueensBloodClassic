@@ -54,7 +54,7 @@ SECRET_PATTERNS = [
     re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
 ]
 PRIVATE_PARTS = {
-    '.parallel-check', '.research-cache', 'private-assets', 'private-audio', 'browser-profile',
+    '.parallel-check', '.research-cache', 'private-assets', 'private-audio', 'local', 'browser-profile',
     'browser-runtime-cache', 'browser-temp', 'node_modules', '__pycache__',
 }
 PRIVATE_SUFFIXES = {

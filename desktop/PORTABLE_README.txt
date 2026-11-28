@@ -1,4 +1,4 @@
-Queen's Blood Classic — Windows x64 Portable (v1.3.0)
+Queen's Blood Classic — Windows x64 Portable (v1.4.0)
 非官方同人作品，与Square Enix无官方关联。Unofficial fan project.
 
 Windows 10/11 x64; .NET Framework 4.6.2+; Microsoft Edge WebView2 Evergreen.

@@ -115,7 +115,7 @@
     },
     {
       "path": "tools/qb_assets/core.py",
-      "lfNormalizedSha256": "5bfefe3118f07ba2b025df8f5f0c0a9bc365c35424f5870d3b04ad937c803137",
+      "lfNormalizedSha256": "dc57cb9619917a5b1f9941ff1e17603139730c2d43a3d1e6ccf941338b6cad2a",
       "source": "Project GPL-3.0-only; adapted modules retain upstream notices"
     },
     {

@@ -1,4 +1,6 @@
 import {spawnSync} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readLocalPaths,selectArtPack} from './local-paths.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -16,7 +18,12 @@ try {
   }
   // Only local private development has a default. Builds and previews of
   // existing private builds retain explicit pack selection.
-  const selection=options['--pack']??(command==='dev'?'private-assets/accepted/queen-145':undefined);
+  const defaultDevPack=existsSync(resolve(root,'local/art-pack/queen-166/visual-manifest.json'))
+    ?'local/art-pack/queen-166'
+    :existsSync(resolve(root,'private-assets/accepted/queen-166/visual-manifest.json'))
+      ?'private-assets/accepted/queen-166'
+      :'private-assets/accepted/queen-145';
+  const selection=options['--pack']??(command==='dev'?defaultDevPack:undefined);
   const pack=selectArtPack(root,selection,readLocalPaths(root,options['--paths']));
   const vite=fileURLToPath(new URL('../node_modules/vite/bin/vite.js',import.meta.url));
   const result=spawnSync(process.execPath,[vite,...(command==='dev'?[]:[command]),'--mode','private',...forward],

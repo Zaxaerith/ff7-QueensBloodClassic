@@ -1,11 +1,13 @@
 import {getLocale,localizePage,setLocale,t} from './i18n/index.js';
 import {isLocale,localeLabels,locales,resolveLocale} from './i18n/locales.js';
 import {bloodRankTitle,deckLabel,difficultyName,opponentName,presetName,recordedDeckLabel,seedLabel,survivalChallengeTitle} from './i18n/game-labels.js';
-import {shadowbloodQueen} from './boss-challengers.js';
+import {SHADOWBLOOD_QUEEN_ID,shadowbloodQueen} from './boss-challengers.js';
 import {computeCareerCollection,validateCareerDeck} from './career.js';
-import {challengers} from './challengers.js';
+import {challengers,findChallenger} from './challengers.js';
+import {replayMatch} from './engine.js';
 import {goldSaucerChallenges,survivalChallenges} from './gold-saucer-catalog.js';
 import {puzzleCatalog} from './puzzle-catalog.js';
+import {readCrawlStore} from './roguelike.js';
 import {getCardVisual} from './visuals.js';
 import {loadVisualPack} from './visual-pack.js';
 import {mountArtImport} from './ui-art-import.js';
@@ -18,6 +20,8 @@ import {mountReplay} from './ui-replay.js';
 import {mountCarnival} from './ui-carnival.js';
 import {mountGoldSaucer} from './ui-gold-saucer.js';
 import {mountTournament} from './ui-tournament.js';
+import {mountRoguelike} from './ui-roguelike.js';
+import {mountTrophies} from './ui-trophies.js';
 import {carnivalMessages} from './i18n/carnival.js';
 import {MatchHistory,readActive,writeActive} from './match-archive.js';
 import {
@@ -30,8 +34,8 @@ import {$,element,button,options,initDialog,openDialog,closeDialog,notice,downlo
 import {startMatch,rulesLabel,type MatchSettings} from './match-flow.js';
 import {createAudioController} from './audio-controller.js';
 
-type Route='home'|'prepare'|'game'|'decks'|'collection'|'records'|'config'|'replay'|'carnival'|'gold-saucer'|'tournament';
-const routes:Route[]=['home','prepare','game','decks','collection','records','config','replay','carnival','gold-saucer','tournament'];
+type Route='home'|'prepare'|'game'|'decks'|'collection'|'records'|'config'|'replay'|'carnival'|'gold-saucer'|'tournament'|'crawl';
+const routes:Route[]=['home','prepare','game','decks','collection','records','config','replay','carnival','gold-saucer','tournament','crawl'];
 let route:Route='home',resolveVisual=getCardVisual,entries=libraryEntries(null),storage:StoragePort|null=null;
 let deckReturn:'home'|'prepare'='home';
 let replayReturnId:string|undefined;
@@ -128,6 +132,7 @@ function updateProgress(updater:(current:PlayerProgress)=>PlayerProgress){
   if(!error)progressRecoveryRaw=null;
   updateBloodRankBadge();
   library.refresh();
+  trophies.sync();
 }
 let selectedDeck:SavedDeck=decks.decks.find(d=>d.id===decks.selectedId)??presetDeck();
 initDialog();
@@ -166,6 +171,14 @@ const library=mountLibrary({
   career:()=>config.careerMode?computeCareerCollection(progress):null,
 });
 const audio=createAudioController();
+let roguelike:ReturnType<typeof mountRoguelike>|undefined;
+const trophies=mountTrophies({
+  storage,
+  badge:$('trophyBadge'),
+  getProgress:()=>progress,
+  getCrawlLedger:()=>roguelike?.ledger()??readCrawlStore(storage).data.ledger,
+  playSfx:(cue,opts)=>audio.playSfx(cue,opts),
+});
 const challenge=mountChallenge(()=>navigate('prepare'),id=>resolveVisual(id),()=>progress,cue=>audio.playSfx(cue));
 const audioConfig=readAudioConfig(safeRead(storage,STORAGE.audio).raw);
 audio.setVolume('bgm',audioConfig.bgmVolume);
@@ -258,6 +271,16 @@ const match=mountMatch({visual:id=>resolveVisual(id),showCard:library.showCard,m
     const winner=p0>p1?0:p1>p0?1:null;
     updateProgress(cur=>recordChallengerResult(cur,npcId,save.settings.difficulty,p0,p1,winner));
   }
+  try{
+    const finishedGame=replayMatch(save.replay);
+    const tier=npcId?findChallenger(npcId)?.tier:undefined;
+    trophies.evaluateMatch(finishedGame,{
+      mode:'standard',
+      deck:save.settings.deck,
+      ...(tier?{opponentTier:tier}:{}),
+      isBoss:npcId===SHADOWBLOOD_QUEEN_ID,
+    });
+  }catch{/* Replay trophy evaluation is best-effort. */}
   const clearError=writeActive(storage,null);if(!clearError)slotPresent=false;return clearError;
 }});
 if(activeSave.restored)match.restore(activeSave.restored);
@@ -275,6 +298,7 @@ function navigate(next:Route){
   if(route==='carnival'&&next!=='carnival')carnival?.leave();
   if(route==='gold-saucer'&&next!=='gold-saucer')goldSaucer?.leave();
   if(route==='tournament'&&next!=='tournament')tournament?.leave();
+  if(route==='crawl'&&next!=='crawl')roguelike?.leave();
   if(route==='replay'&&next!=='replay')replay.cancel();
   if(route==='game'&&next!=='game')match.pause();
   if(next==='decks'&&route!=='decks')deckReturn=route==='prepare'?'prepare':'home';
@@ -283,6 +307,7 @@ function navigate(next:Route){
   for(const name of routes)$('view-'+name).hidden=name!==next;
   $('mainNav').hidden=next==='game'||next==='replay';$('backMenu').hidden=next==='home';
   updateBloodRankBadge();
+  trophies.updateBadge(next==='game'||next==='replay');
   document.querySelectorAll<HTMLButtonElement>('[data-route]').forEach(node=>{if(node.dataset.route===(next==='prepare'?'home':next))node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});
   if(next==='home'){challenge.refresh();homeSummary();}if(next==='prepare')library.showHomeDeck(selectedDeck);if(next==='decks')library.showDecks();if(next==='collection')library.showCollection();if(next==='records')renderRecords();if(next==='game')match.resume();if(next==='replay')replay.refresh();
   if(next==='carnival'){
@@ -290,6 +315,7 @@ function navigate(next:Route){
       visual:id=>resolveVisual(id),showCard:library.showCard,
       audio:{controller:audio,visible:()=>route==='carnival'&&!document.hidden},
       progress:{get:()=>progress,recordClear:(id,p0,p1)=>updateProgress(cur=>recordCarnivalClear(cur,id,p0,p1))},
+      onCustomPuzzleVerified:()=>{trophies.sync({customPuzzleVerified:true});},
     });
     carnival.showList();
   }else if(next==='gold-saucer'){
@@ -321,6 +347,16 @@ function navigate(next:Route){
       },
     });
     tournament.showLobby();
+  }else if(next==='crawl'){
+    roguelike??=mountRoguelike($('view-crawl'),{
+      visual:id=>resolveVisual(id),
+      showCard:library.showCard,
+      storage,
+      audio:{controller:audio,visible:()=>route==='crawl'&&!document.hidden},
+      onLedgerChange:ledger=>{trophies.sync({crawlLedger:ledger});},
+      onMatchCompleted:(game,ctx)=>{trophies.evaluateMatch(game,ctx);},
+    });
+    roguelike.showHub();
   }else if(next==='home')challenge.focus();
   else if(next==='prepare'){
     const start=$<HTMLButtonElement>('startGame');
@@ -422,7 +458,9 @@ function refreshLocalizedPage(){
   if(route==='replay')replay.refresh();
   if(route==='gold-saucer')goldSaucer?.localize();
   if(route==='tournament')tournament?.localize();
+  if(route==='crawl')roguelike?.localize();
   updateBloodRankBadge();
+  trophies.updateBadge(route==='game'||route==='replay');
   artImport?.localize();
 }
 $('bloodRankBadge').onclick=openHunterDossier;
@@ -483,7 +521,7 @@ $('instructionsBtn').onclick=()=>{
   openDialog(t("howToPlay"),content);
 };
 window.addEventListener('pageshow',()=>{if(route==='game')match.resume();});
-applyConfig();refreshLocalizedPage();library.load(selectedDeck);navigate('home');
+applyConfig();refreshLocalizedPage();trophies.sync({silent:true});library.load(selectedDeck);navigate('home');
 if(stored.error||configRead.error||loaded.issues.length)notice([stored.error??configRead.error,...loaded.issues].filter(Boolean).join('；'));
 if(activeSave.error||history.issue)notice([activeSave.error,history.issue].filter(Boolean).join('；'));
 void fetch('./catalog.json').then(response=>{if(!response.ok)throw Error(t("couldNotReadTheCardCatalog"));return response.json();}).then(catalog=>{entries=libraryEntries(catalog);library.refresh();}).catch(()=>notice(t("couldNotLoadTheCatalogPlayableCardsAre")));

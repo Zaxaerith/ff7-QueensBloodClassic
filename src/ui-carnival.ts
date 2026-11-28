@@ -33,6 +33,7 @@ interface CarnivalHooks {
     get: () => PlayerProgress;
     recordClear: (puzzleId: string, playerScore: number, opponentScore: number) => void;
   };
+  onCustomPuzzleVerified?: () => void;
 }
 
 type CarnivalFilter = 'all' | 'ch6' | 'ch12' | PuzzleCategory;
@@ -634,6 +635,7 @@ export function mountCarnival(root: HTMLElement, hooks: CarnivalHooks) {
         wsError = '';
         wsVerifyResult = verifyPuzzleSolvable(buildWorkshopSpec());
         playSfx(wsVerifyResult.solvable ? 'confirm' : 'cancel');
+        if (wsVerifyResult.solvable) hooks.onCustomPuzzleVerified?.();
       } catch (err) {
         wsVerifyResult = null;
         wsError = err instanceof Error ? err.message : String(err);

@@ -2,6 +2,12 @@
 
 This file tracks user-facing project state. Internal cleanup and unpublished source preparation do not change the released game.
 
+## v1.4.0 — 2026-11-28
+
+- Added Blood Crawl with a three-act branching Mako map, 20 Materia Relics, Heat 0–3, card and relic drafts, Campfires and Gold Saucer events.
+- Added 30 trophy achievements with a Platinum trophy, retroactive sync and live unlock toasts.
+- 新增 Blood Crawl 肉鸽模式与 30 项奖杯成就展示。
+
 ## v1.3.0 — 2026-11-27
 
 - The local FF7 Original Art Pack generator and Windows launcher support 166 cards: 145 numbered and 21 derived tokens, with documented substitutes and three procedural PS1-style crystals.

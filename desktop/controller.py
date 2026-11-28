@@ -125,7 +125,9 @@ class Controller:
         self._saved_pack = None
         self._saved_audio_pack = None
         base = Path(sys.executable).resolve().parent if getattr(sys, 'frozen', False) else self.root
-        self._pack_candidates = [('art', base / name) for name in ('ArtPack', 'queen-166', 'queen-145')] + [
+        local_root = base.parent.parent if getattr(sys, 'frozen', False) and base.parent.name == 'release' else base
+        self._pack_candidates = [('art', local_root / 'local/art-pack/queen-166'),
+                                 ('audio', local_root / 'local/audio-pack')] + [('art', base / name) for name in ('ArtPack', 'queen-166', 'queen-145')] + [
             ('art', self.root / 'private-assets' / 'accepted' / name) for name in ('queen-166', 'queen-145')] + [
             ('audio', base / 'AudioPack'), ('audio', self.root / '.research-cache' / 'audio-lab')]
         self._detected_packs = None

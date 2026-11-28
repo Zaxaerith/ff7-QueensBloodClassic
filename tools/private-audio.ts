@@ -1,4 +1,4 @@
-import {readFileSync,realpathSync,statSync} from 'node:fs';
+import {existsSync,readFileSync,realpathSync,statSync} from 'node:fs';
 import {dirname,isAbsolute,relative,resolve,sep} from 'node:path';
 import type {Plugin} from 'vite';
 
@@ -63,7 +63,11 @@ function readLoop(value:unknown,sampleRate:number,frames:number):Loop{
 }
 
 function readAudioPack(root:string,selection:string,warn:(message:string)=>void):Track[]{
-  const lab=resolve(realpathSync(root),'.research-cache/audio-lab');
+  const localLab=resolve(realpathSync(root),'local/audio-pack');
+  const selected=resolve(root,selection);
+  const inLocal=relative(localLab,selected);
+  const lab=inLocal&&!inLocal.startsWith(`..${sep}`)&&inLocal!=='..'&&!isAbsolute(inLocal)
+    ?localLab:resolve(realpathSync(root),'.research-cache/audio-lab');
   let config:string,entries:Record<string,unknown>;
   try{
     if(relative(lab,realpathSync(lab)))throw new Error('Audio lab is redirected');
@@ -101,7 +105,7 @@ export function privateAudio(root:string):Plugin{
     name:'qb-private-audio',
     apply:(_config,{command,mode,isPreview})=>command==='serve'&&mode==='private'&&!isPreview,
     configureServer(server){
-      const selection=process.env.QB_PRIVATE_AUDIO_CONFIG;
+      const selection=process.env.QB_PRIVATE_AUDIO_CONFIG??(existsSync(resolve(root,'local/audio-pack/audio-pack.local.json'))?'local/audio-pack/audio-pack.local.json':undefined);
       if(!selection)return;
       const {host,https,middlewareMode}=server.config.server;
       if(middlewareMode||(host!=='127.0.0.1'&&host!=='::1')){

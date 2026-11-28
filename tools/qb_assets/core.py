@@ -131,8 +131,8 @@ def new_output(value, source):
         raise ValueError(f'OUTPUT_EXISTS: {path}; use a new output directory, never overwrite accepted art')
     if path.is_relative_to(source) or source.is_relative_to(path):
         raise ValueError(f'OUTPUT_OVERLAPS_SOURCE: {path}')
-    if path.is_relative_to(ROOT) and not any(path.is_relative_to(ROOT/p) and path != ROOT/p for p in ('private-assets', '.parallel-check')):
-        raise ValueError('OUTPUT_NOT_PRIVATE: inside this checkout choose private-assets/<new-pack> or .parallel-check/<task>')
+    if path.is_relative_to(ROOT) and not any(path.is_relative_to(ROOT/p) and path != ROOT/p for p in ('local', 'private-assets', '.parallel-check')):
+        raise ValueError('OUTPUT_NOT_PRIVATE: inside this checkout choose local/<new-pack>, private-assets/<new-pack> or .parallel-check/<task>')
     return path
 
 

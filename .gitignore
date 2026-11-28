@@ -33,3 +33,5 @@ venv/
 
 # Local audio packs are never source assets.
 private-audio/
+
+local/

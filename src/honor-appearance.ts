@@ -50,6 +50,16 @@ const catalog:readonly HonorAppearance[]=[
   appearance('shinra-inspired-card-back','card-back','shinra-inspired',{type:'trophy',trophyId:'cruise-champion'}),
   appearance('mako-table','table','mako',{type:'trophy',trophyId:'crawl-conqueror'}),
   appearance('shadowblood-frame','frame','shadowblood',{type:'trophy',trophyId:'queen-slayer'}),
+  appearance('midgar-card-back','card-back','midgar',{type:'trophy',trophyId:'first-blood'}),
+  appearance('junon-card-back','card-back','junon',{type:'trophy',trophyId:'junon-veteran'}),
+  appearance('gold-saucer-card-back','card-back','gold-saucer',{type:'trophy',trophyId:'carnival-apprentice'}),
+  appearance('gold-saucer-table','table','gold-saucer',{type:'trophy',trophyId:'gold-saucer-star'}),
+  appearance('cosmo-canyon-table','table','cosmo-canyon',{type:'blood-rank',rankKey:'bloodSovereign'}),
+  appearance('northern-crater-frame','frame','northern-crater',{type:'trophy',trophyId:'crawl-inferno'}),
+  appearance('platinum-frame','frame','platinum',{type:'trophy',trophyId:'platinum-master'}),
+  appearance('shinra-champion-emblem','emblem','shinra-champion',{type:'trophy',trophyId:'cruise-champion'}),
+  appearance('shadowblood-emblem','emblem','shadowblood',{type:'trophy',trophyId:'nightmare-survivor'}),
+  appearance('platinum-emblem','emblem','platinum',{type:'trophy',trophyId:'platinum-master'}),
 ];
 const byId=new Map(catalog.map(item=>[item.id,item]));
 

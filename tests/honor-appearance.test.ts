@@ -1,8 +1,13 @@
 import {expect,test,vi} from 'vitest';
-import {emptyTrophyStore,readTrophyStore,TROPHIES_STORAGE_KEY,type TrophyStore} from '../src/achievements.js';
+import {emptyTrophyStore,readTrophyStore,TROPHY_CATALOG,TROPHIES_STORAGE_KEY,type TrophyStore} from '../src/achievements.js';
 import {SHADOWBLOOD_QUEEN_ID} from '../src/boss-challengers.js';
+import {challengers} from '../src/challengers.js';
+import {goldSaucerChallenges} from '../src/gold-saucer-catalog.js';
 import {createHonorAppearanceStore,meetsHonorUnlock,type HonorAppearanceProgress} from '../src/honor-appearance.js';
-import {emptyProgress,readProgress,recordCarnivalClear,recordChallengerResult,recordGoldSaucerWin,recordTournamentRun,PROGRESS_STORAGE_KEY} from '../src/progress.js';
+import {honorAppearanceText} from '../src/i18n/honor-appearance-i18n.js';
+import {locales} from '../src/i18n/locales.js';
+import {emptyProgress,readProgress,recordCarnivalClear,recordChallengerResult,recordGoldSaucerWin,recordSurvivalRun,recordTournamentRun,PROGRESS_STORAGE_KEY} from '../src/progress.js';
+import {puzzleCatalog} from '../src/puzzle-catalog.js';
 import {emptyCrawlLedger} from '../src/roguelike.js';
 import {STORAGE} from '../src/ui-data.js';
 
@@ -16,36 +21,80 @@ function fixture(trophies:TrophyStore=emptyTrophyStore()) {
   return {data,storage,progress,store:createHonorAppearanceStore(storage,()=>progress)};
 }
 
-test('catalog exposes seven IDs, four independent defaults and the existing hybrid table visual',()=>{
+test('catalog exposes 17 localized IDs with category-scoped visuals and the same four defaults',()=>{
   const {store,storage}=fixture();
   const rows=store.list();
-  expect(rows).toHaveLength(7);
-  expect(new Set(rows.map(row=>row.appearance.id)).size).toBe(7);
+  expect(rows).toHaveLength(17);
+  expect(new Set(rows.map(row=>row.appearance.id)).size).toBe(17);
+  expect(new Set(rows.map(({appearance})=>`${appearance.category}:${appearance.visualId}`)).size).toBe(17);
   expect(rows.filter(row=>row.unlocked).map(row=>row.appearance.id)).toEqual(Object.values(defaults));
   expect(rows.filter(row=>row.appearance.isDefault).map(row=>row.appearance.id)).toEqual(Object.values(defaults));
   expect(store.getEquipped()).toEqual(defaults);
-  expect(store.list('table').map(row=>row.appearance.visualId)).toEqual(['hybrid','mako']);
+  expect(store.list('table').map(row=>row.appearance.visualId)).toEqual(['hybrid','mako','gold-saucer','cosmo-canyon']);
   expect(store.list('emblem')[0].appearance).toMatchObject({
     nameKey:'honorAppearance.classic-emblem.name',descriptionKey:'honorAppearance.classic-emblem.description',
   });
+  for(const {appearance} of rows)for(const locale of locales){
+    const {name,description}=honorAppearanceText(appearance,locale);
+    expect(name.trim()).not.toBe('');
+    expect(description.trim()).not.toBe('');
+  }
   expect(storage.setItem).not.toHaveBeenCalled();
 });
 
-test('historical trophy and progress saves unlock appearances without backfilling either save',()=>{
+test('historical trophy and progress saves unlock existing equipment and new rewards without backfilling either save',()=>{
   const {data,storage}=fixture();
-  const progress=recordTournamentRun(recordChallengerResult(emptyProgress(),SHADOWBLOOD_QUEEN_ID,'normal',12,3,0),{
+  let progress=recordTournamentRun(recordChallengerResult(emptyProgress(),SHADOWBLOOD_QUEEN_ID,'normal',12,3,0),{
     wins:5,championshipWon:true,exhibitionCleared:false,
   });
+  for(const npc of challengers.filter(npc=>npc.regionId==='under-junon'||npc.regionId==='crows-nest')){
+    progress=recordChallengerResult(progress,npc.id,'normal',12,3,0);
+  }
+  for(const puzzle of puzzleCatalog.slice(0,7))progress=recordCarnivalClear(progress,puzzle.id,12,3);
+  for(const challenge of goldSaucerChallenges)progress=recordGoldSaucerWin(progress,challenge.id,12,3);
+  progress=recordSurvivalRun(progress,'survival-nightmare','cleared-gold',105,5);
   const trophyRaw=JSON.stringify({version:1,unlocked:{'crawl-conqueror':{unlockedAt}}});
-  data.set(PROGRESS_STORAGE_KEY,JSON.stringify(progress));
+  const progressRaw=JSON.stringify(progress);
+  const existing={...defaults,'card-back':'shinra-inspired-card-back',table:'mako-table',frame:'shadowblood-frame'};
+  data.set(PROGRESS_STORAGE_KEY,progressRaw);
   data.set(TROPHIES_STORAGE_KEY,trophyRaw);
+  data.set(STORAGE.honorAppearance,JSON.stringify({version:1,equipped:existing}));
   const store=createHonorAppearanceStore(storage,()=>({
     progress:readProgress(storage).data,trophies:readTrophyStore(storage).data,
   }));
-  expect(store.list().every(row=>row.unlocked)).toBe(true);
-  expect(store.getEquipped()).toEqual(defaults);
+  expect(store.getEquipped()).toEqual(existing);
+  expect(store.list().filter(row=>!row.unlocked).map(row=>row.appearance.id)).toEqual([
+    'cosmo-canyon-table','northern-crater-frame','platinum-frame','platinum-emblem',
+  ]);
+  expect(data.get(PROGRESS_STORAGE_KEY)).toBe(progressRaw);
   expect(data.get(TROPHIES_STORAGE_KEY)).toBe(trophyRaw);
   expect(storage.setItem).not.toHaveBeenCalled();
+});
+
+test('Cosmo Canyon and Northern Crater unlock at Blood Rank 8 and a Heat clear respectively',()=>{
+  let state:HonorAppearanceProgress={progress:emptyProgress(),trophies:emptyTrophyStore()};
+  const store=createHonorAppearanceStore(null,()=>state);
+  for(const npc of challengers.slice(0,18))state={...state,progress:recordChallengerResult(state.progress,npc.id,'normal',12,3,0)};
+  expect(store.isUnlocked('cosmo-canyon-table')).toBe(false);
+  state={...state,
+    progress:recordChallengerResult(state.progress,challengers[18].id,'normal',12,3,0),
+    crawlLedger:{...emptyCrawlLedger(),runsCleared:1},
+  };
+  expect(store.isUnlocked('cosmo-canyon-table')).toBe(true);
+  expect(store.isUnlocked('mako-table')).toBe(true);
+  expect(store.isUnlocked('northern-crater-frame')).toBe(false);
+  state={...state,crawlLedger:{...emptyCrawlLedger(),runsCleared:1,bestHeatCleared:1}};
+  expect(store.isUnlocked('northern-crater-frame')).toBe(true);
+});
+
+test('both Platinum visuals require the existing platinum-master trophy and equip independently',()=>{
+  const {store,progress}=fixture({version:1,unlocked:Object.fromEntries(TROPHY_CATALOG
+    .filter(({id})=>id!=='platinum-master'&&id!=='razor-thin').map(({id})=>[id,{unlockedAt}]))});
+  expect(store.equip('platinum-frame')).toEqual({ok:false,reason:'locked'});
+  expect(store.equip('platinum-emblem')).toEqual({ok:false,reason:'locked'});
+  progress.trophies.unlocked['razor-thin']={unlockedAt};
+  expect(store.equip('platinum-frame').ok).toBe(true);
+  expect(store.equip('platinum-emblem')).toEqual({ok:true,equipped:{...defaults,frame:'platinum-frame',emblem:'platinum-emblem'}});
 });
 
 test('rank and challenge conditions use recorded progress and the live crawl ledger can unlock Mako',()=>{

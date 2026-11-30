@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from controller import Controller, detect_ff7_source
 from jobs import Jobs, card_selection
 from pack import verify_pack, relative_path, PackError
-from server import ResourceHost, verify_audio_pack, AudioPackError
+from server import APPEARANCE_ASSETS, APPEARANCE_PREFIX, ResourceHost, verify_audio_pack, AudioPackError
 from windows import allowed_message, BRIDGE_METHODS, Bridge
 from PIL import Image
 
@@ -289,6 +289,35 @@ class ServerTests(unittest.TestCase):
         self.host.set_audio(None)
         self.assertEqual(self.request('/game/private-audio/matchLoop.wav')[0], 404)
         self.assertNotIn(b'qb-private-audio', self.request('/game/')[2])
+
+    def test_local_appearance_mount_and_optional_files(self):
+        root = Path(self.temp.name).resolve()
+        (root / 'data').mkdir()
+        write(root / 'data/card-index.json', {'cards': []})
+        pack = root / 'local/appearance-pack'
+        for item in APPEARANCE_ASSETS['images'].values():
+            path = pack / item['file']
+            path.parent.mkdir(parents=True, exist_ok=True)
+            png = (b'\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR' +
+                   struct.pack('>II', item['width'], item['height']) + bytes(9))
+            path.write_bytes(png)
+        extra = pack / 'extra.png'
+        extra.write_bytes(png)
+        Controller(root, root / 'settings', self.host)
+        for item in APPEARANCE_ASSETS['images'].values():
+            route = APPEARANCE_PREFIX + item['file']
+            code, headers, contents = self.request(route)
+            self.assertEqual((code, headers['Content-Type'], contents), (200, 'image/png', (pack / item['file']).read_bytes()))
+            self.assertEqual(self.request(route, auth=False)[0], 403)
+        self.assertEqual(self.request(APPEARANCE_PREFIX + extra.name)[0], 404)
+        self.assertEqual(self.request('/local/appearance-pack/extra.png')[0], 404)
+
+        invalid = APPEARANCE_ASSETS['images']['table']['file']
+        (pack / invalid).write_bytes(b'invalid')
+        self.host.set_appearance_pack(pack)
+        self.assertEqual(self.request(APPEARANCE_PREFIX + invalid)[0], 404)
+        self.assertEqual(self.request(APPEARANCE_PREFIX + APPEARANCE_ASSETS['images']['frame']['file'])[0], 200)
+        self.assertEqual(self.request('/game/')[0], 200)
 
     def test_fixed_port_conflict(self):
         with self.assertRaises(OSError):

@@ -1,0 +1,8 @@
+{
+  "route": "__qb-appearance/",
+  "images": {
+    "card-back": { "file": "card-back/shinra-inspired/card-back.png", "width": 112, "height": 160 },
+    "table": { "file": "table/mako/surface.png", "width": 352, "height": 224 },
+    "frame": { "file": "frame/shadowblood/border.png", "width": 96, "height": 80 }
+  }
+}

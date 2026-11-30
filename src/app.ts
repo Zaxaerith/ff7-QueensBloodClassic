@@ -23,6 +23,7 @@ import {mountTournament} from './ui-tournament.js';
 import {mountRoguelike} from './ui-roguelike.js';
 import {mountTrophies} from './ui-trophies.js';
 import {createHonorAppearanceStore, type HonorLoadout} from './honor-appearance.js';
+import {loadHonorAppearanceImages} from './honor-appearance-images.js';
 import {openHonorAppearance, paintHonorAppearance} from './ui-honor-appearance.js';
 import {carnivalMessages} from './i18n/carnival.js';
 import {MatchHistory,readActive,writeActive} from './match-archive.js';
@@ -534,7 +535,10 @@ applyConfig();refreshLocalizedPage();trophies.sync({silent:true});library.load(s
 if(stored.error||configRead.error||loaded.issues.length)notice([stored.error??configRead.error,...loaded.issues].filter(Boolean).join('；'));
 if(activeSave.error||history.issue)notice([activeSave.error,history.issue].filter(Boolean).join('；'));
 void fetch('./catalog.json').then(response=>{if(!response.ok)throw Error(t("couldNotReadTheCardCatalog"));return response.json();}).then(catalog=>{entries=libraryEntries(catalog);library.refresh();}).catch(()=>notice(t("couldNotLoadTheCatalogPlayableCardsAre")));
-if(import.meta.env.MODE==='private')void loadVisualPack(async()=>{const response=await fetch('./classic/visual-manifest.json');if(!response.ok)throw Error(t("artPackUnavailable"));return response.json();}).then(applyArtwork);
+if(import.meta.env.MODE==='private'){
+  void loadVisualPack(async()=>{const response=await fetch('./classic/visual-manifest.json');if(!response.ok)throw Error(t("artPackUnavailable"));return response.json();}).then(applyArtwork);
+  void loadHonorAppearanceImages(document);
+}
 
 if(window.location?.pathname.startsWith('/game/')){
   $('desktopLauncherSection').hidden=false;

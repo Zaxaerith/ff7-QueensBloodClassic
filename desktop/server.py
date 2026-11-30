@@ -21,6 +21,8 @@ AUDIO_TRACK_IDS = ('matchLoop', 'challengeLoop', 'bossLoop', 'victory')
 MAX_AUDIO_CONFIG_BYTES = 64 * 1024
 MAX_AUDIO_TRACK_BYTES = 64 * 1024 * 1024
 MAX_AUDIO_PACK_BYTES = 128 * 1024 * 1024
+APPEARANCE_ASSETS = json.loads((resource_root() / 'shared/honor-appearance-assets.json').read_text('utf-8'))
+APPEARANCE_PREFIX = '/game/' + APPEARANCE_ASSETS['route']
 
 
 class AudioPackError(ValueError):
@@ -190,6 +192,7 @@ class ResourceHost:
         self.files = {}
         self.pack_files = {}
         self.audio_files = {}
+        self.appearance_files = {}
         self.audio_bootstrap = None
         self.default_landing = '/'
         self._lock = threading.RLock()
@@ -290,6 +293,24 @@ class ResourceHost:
                 raw = json.dumps(audio_pack.bootstrap, ensure_ascii=False)
                 self.audio_bootstrap = raw.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
 
+    def set_appearance_pack(self, *directories):
+        files = {}
+        for asset in APPEARANCE_ASSETS['images'].values():
+            for directory in directories:
+                path = Path(directory) / asset['file']
+                try:
+                    if path.resolve(strict=True) != path or not path.is_file() or path.stat().st_size > 256 * 1024:
+                        continue
+                    data = path.read_bytes()
+                except (OSError, RuntimeError):
+                    continue
+                if (len(data) >= 33 and data[:8] == b'\x89PNG\r\n\x1a\n' and data[12:16] == b'IHDR'
+                        and struct.unpack_from('>II', data, 16) == (asset['width'], asset['height'])):
+                    files[APPEARANCE_PREFIX + asset['file']] = data
+                    break
+        with self._lock:
+            self.appearance_files = files
+
     def start(self):
         self._started = True
         threading.Thread(target=self.server.serve_forever, daemon=True, name='qb-loopback').start()
@@ -333,6 +354,8 @@ class ResourceHost:
                 data = self.pack_files.get(parsed.path.removeprefix('/game/'))
             elif parsed.path.startswith('/game/private-audio/'):
                 data = self.audio_files.get(parsed.path)
+            elif parsed.path.startswith(APPEARANCE_PREFIX):
+                data = self.appearance_files.get(parsed.path)
             else:
                 data = self.files.get(parsed.path)
             audio_bootstrap = self.audio_bootstrap if parsed.path == '/game/' else None

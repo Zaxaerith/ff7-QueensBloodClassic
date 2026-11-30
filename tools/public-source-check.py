@@ -32,7 +32,7 @@ EXACT = {
     'desktop/ui/setup.js', 'desktop/licenses/Microsoft-WebView2-SDK-LICENSE.txt',
     'desktop/licenses/Microsoft-WebView2-SDK-NOTICE.txt',
     'desktop/tests/make-fixture.mjs', 'desktop/tests/test_host.py',
-    'desktop/tests/test_portable.py', 'tools/private-audio.ts',
+    'desktop/tests/test_portable.py', 'tools/private-audio.ts', 'tools/private-appearance.ts',
     'tools/assets.py', 'tools/asset-tests.py', 'tools/path-config-tests.py', 'tools/honor-appearance.py',
     'tools/qb-assets.py', 'tools/qb-assets-tests.py', 'tools/qb-assets-preview.py',
     'tools/qb-assets-pack-check.mjs', 'tools/art-pack.mjs',

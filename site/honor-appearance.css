@@ -12,12 +12,27 @@
   border-color: var(--honor-back-edge);
   box-shadow: inset 0 0 0 2px #17151b, inset 0 0 0 3px #90504c, 2px 4px 7px #080a13ba;
 }
+:root[data-honor-png-card-back] [data-honor-card-back="shinra-inspired"] {
+  --honor-back-art: var(--honor-png-card-back) center / 100% 100% no-repeat #232527;
+  --honor-back-edge: #767772;
+}
+:root[data-honor-png-card-back] #app[data-honor-card-back="shinra-inspired"] :is(#view-game, #view-gold-saucer, #view-tournament, #view-crawl, #view-carnival, #view-replay) :is(.frame-card-back, .match-card-back):not(:has(.qb-card)),
+:root[data-honor-png-card-back] .honor-swatch[data-honor-card-back="shinra-inspired"] {
+  image-rendering: pixelated;
+  box-shadow: 2px 4px 7px #080a13ba;
+}
 
 [data-honor-table="mako"] {
   --honor-mako-scene: radial-gradient(ellipse at 50% 22%, #153d39, #0b1e20 58%, #050f13);
   --honor-mako-felt: linear-gradient(155deg, #224a42, #123230 48%, #0a2527);
   --honor-mako-tile: #234740;
   --honor-mako-tile-alt: #2e5247;
+}
+:root[data-honor-png-table] [data-honor-table="mako"] {
+  --honor-mako-scene: var(--honor-png-table) center / 100% 100% no-repeat #0c1c1d;
+  --honor-mako-felt: #1c2b29;
+  --honor-mako-tile: #244039;
+  --honor-mako-tile-alt: #29443c;
 }
 #app[data-honor-table="mako"] :is(#view-game, #view-replay).view .battle-window[data-background="hybrid"]:not([data-honor-table-preview]),
 #app[data-honor-table="mako"] .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) {
@@ -49,6 +64,12 @@
 #app[data-honor-frame="shadowblood"] .view .frame-table::before {
   border-color: var(--honor-frame-edge);
   box-shadow: var(--honor-frame-shadow);
+}
+:root[data-honor-png-frame] #app[data-honor-frame="shadowblood"] .view .frame-table::before {
+  border-color: #92744d;
+  border-image: var(--honor-png-frame) 24 / clamp(12px, 1.7cqi, 22px) / 0 stretch;
+  box-shadow: 0 3px #211219, 0 7px 12px #09070bba;
+  image-rendering: pixelated;
 }
 #app[data-honor-preview]::after {
   content: attr(data-honor-preview);
@@ -125,6 +146,17 @@
 }
 .honor-swatch > i { background: var(--honor-mako-tile, #2a406f); }
 .honor-swatch > i:nth-child(odd) { background: var(--honor-mako-tile-alt, #344c7d); }
+:root[data-honor-png-table] .honor-swatch[data-honor-table="mako"] {
+  background: var(--honor-mako-scene);
+  image-rendering: pixelated;
+}
+:root[data-honor-png-table] .honor-swatch[data-honor-table="mako"] > i { visibility: hidden; }
+:root[data-honor-png-frame] .honor-swatch[data-honor-frame="shadowblood"] {
+  border-color: #92744d;
+  border-image: var(--honor-png-frame) 24 / clamp(4px, .85cqi, 9px) / 0 stretch;
+  box-shadow: 0 3px #211219, 0 7px 12px #09070bba;
+  image-rendering: pixelated;
+}
 .honor-swatch[data-honor-sample="emblem"] {
   display: grid;
   place-items: center;

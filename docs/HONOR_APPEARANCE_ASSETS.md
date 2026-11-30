@@ -18,6 +18,12 @@ Resolve each listed path through the private asset loader before applying its im
 | `data-honor-table="mako"` | Set `--honor-mako-scene` to the image centered at `100% 100%`, `no-repeat`, on `#0c1c1d`. Pair with `--honor-mako-felt: #1c2b29`, `--honor-mako-tile: #244039`, and `--honor-mako-tile-alt: #29443c` on the existing background hooks. | Existing green scene, felt and tile variables. Keep the existing layout and occupied-tile and move-preview styling. |
 | `data-honor-frame="shadowblood"` | Apply to the decorative `.frame-table::before` behind the play surface. Use `border-image: url(…) 24 / clamp(12px, 1.7cqi, 22px) / 0 stretch` with pixelated scaling, a transparent center, a `#92744d` edge and `0 3px #211219, 0 7px 12px #09070bba` shadow. | Existing `--honor-frame-edge` and `--honor-frame-shadow`. Keep the plain border active as the fallback when applying the optional border image. |
 
+## Local runtime
+
+The private development server and Windows host use the same [three-file allowlist](../shared/honor-appearance-assets.json). Start the source preview with `npm run dev:private -- --pack local/art-pack/queen-166`. On Windows, place the optional pack at `local/appearance-pack/` under the source checkout or next to the portable executable. The portable executable also checks the checkout's pack when launched from its `release/<bundle>/` directory.
+
+Both hosts serve the files from memory over their existing loopback origin. The collection and gameplay activate each override only after the image decodes at the expected dimensions. An absent or unreadable file leaves that category's CSS sample active. Runtime discovery uses the fixed directory and leaves local configuration unchanged. Public builds and release archives carry only the path contract and CSS samples.
+
 ## Local generation and provenance
 
 Run `python -B tools/honor-appearance.py` from the repository root with the Pillow version in [`tools/requirements-art.txt`](../tools/requirements-art.txt). The tool reads `qb.local.json` by default. `--paths FILE` or `QB_LOCAL_PATHS` selects another local path file. `--source DIRECTORY` selects a game installation or an FF7 data folder for this run. In the path file, `sources.bindings` selects `flevel.lgp` directly and takes precedence over `sources.game`.

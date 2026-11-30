@@ -12,7 +12,7 @@ import {puzzleCatalog} from './puzzle-catalog.js';
 import type {BotDifficulty} from './bot.js';
 import {defaultAudioVolumes} from './audio-controller.js';
 
-export const STORAGE={decks:'qbclassic.decks.v1',config:'qbclassic.config.v1',records:'qbclassic.records.v1',audio:'qbclassic.audio.v1'} as const;
+export const STORAGE={decks:'qbclassic.decks.v1',config:'qbclassic.config.v1',records:'qbclassic.records.v1',audio:'qbclassic.audio.v1',honorAppearance:'qbclassic.honor-appearance.v1'} as const;
 export interface StoragePort {getItem(key:string):string|null;setItem(key:string,value:string):void;}
 export interface SavedDeck {id:string;name:string;cards:number[];}
 export interface DeckStore {version:1;selectedId:string|null;decks:SavedDeck[];}

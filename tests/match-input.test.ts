@@ -80,7 +80,7 @@ it('dispatches modal navigation but never forwards a board move or placement und
 it('forwards shoulders to the active view and blocks them during modal and presentation locks',()=>{
   let context:InputContext='NAV_MENU';
   const handle=vi.fn(),manager=new InputManager({context:()=>context,handle,changed:()=>{},progress:()=>{},pointerTarget:()=>null});
-  for(const state of ['NAV_MENU','PREPARE','MATCH_HAND_BROWSE','MATCH_BOARD_TARGET','REPLAY'] as const){
+  for(const state of ['NAV_MENU','PREPARE','MATCH_HAND_BROWSE','MATCH_BOARD_TARGET','REPLAY','HONOR_APPEARANCE'] as const){
     context=state;
     for(const step of [-1,1] as const){
       expect(manager.dispatch({type:'switch',step})).toBe(true);
@@ -91,14 +91,14 @@ it('forwards shoulders to the active view and blocks them during modal and prese
     context=state;
     expect(manager.dispatch({type:'switch',step:1})).toBe(false);
   }
-  expect(handle).toHaveBeenCalledTimes(10);
+  expect(handle).toHaveBeenCalledTimes(12);
 });
 
 it('allows hold-to-pass when the active player is browsing, inspecting or targeting',()=>{
   expect(allowsPass('MATCH_HAND_BROWSE')).toBe(true);
   expect(allowsPass('MATCH_BOARD_TARGET')).toBe(true);
   expect(allowsPass('MATCH_BOARD_INSPECT')).toBe(true);
-  for(const state of ['NPC_TURN','PRESENTATION_LOCK','DIALOG_MODAL','RESULT','MULLIGAN','MATCH_PAUSE','REPLAY','CARNIVAL_STAGE'] as const){
+  for(const state of ['NPC_TURN','PRESENTATION_LOCK','DIALOG_MODAL','HONOR_APPEARANCE','RESULT','MULLIGAN','MATCH_PAUSE','REPLAY','CARNIVAL_STAGE'] as const){
     expect(acceptsAction(state,{type:'pass'})).toBe(false);
   }
   expect(acceptsAction('CARNIVAL_STAGE',{type:'move',direction:'right'})).toBe(true);

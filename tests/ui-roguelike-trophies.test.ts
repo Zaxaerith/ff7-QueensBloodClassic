@@ -2,12 +2,13 @@ import {afterEach, describe, expect, test, vi} from 'vitest';
 import {TROPHIES_STORAGE_KEY, readTrophyStore} from '../src/achievements.js';
 import {starterDeck} from '../src/cards.js';
 import {createPosition, pass} from '../src/engine.js';
+import {createHonorAppearanceStore} from '../src/honor-appearance.js';
 import {setLocale} from '../src/i18n/index.js';
 import {emptyProgress, recordChallengerResult, type PlayerProgress} from '../src/progress.js';
 import {
   CRAWL_STORAGE_KEY, createCrawlRun, readCrawlStore, selectCrawlNode, writeCrawlStore,
 } from '../src/roguelike.js';
-import type {StoragePort} from '../src/ui-data.js';
+import {STORAGE, type StoragePort} from '../src/ui-data.js';
 import {getCardVisual} from '../src/visuals.js';
 
 class FakeElement extends EventTarget {
@@ -472,5 +473,56 @@ describe('Task E2: Blood Crawl Roguelike UI & 30-Trophy Showcase', () => {
     ]);
 
     trophies.dispose();
+  });
+
+  test('Trophy Hall previews locked appearances locally, equips earned appearances and restores its entry focus', async () => {
+    const {setLocale: setActiveLocale} = await import('../src/i18n/index.js');
+    const {honorLabel} = await import('../src/i18n/honor-appearance-i18n.js');
+    const {trophyText} = await import('../src/i18n/achievements-i18n.js');
+    setActiveLocale('en');
+    const {doc} = setupFakeDom();
+    const badge = doc.register('trophyBadge', 'button') as unknown as HTMLElement;
+    const app = doc.getElementById('app')!;
+    const content = doc.getElementById('dialogContent')!;
+    const {storage, map} = makeMemoryStorage();
+    map.set(TROPHIES_STORAGE_KEY, JSON.stringify({version: 1, unlocked: {
+      'cruise-champion': {unlockedAt: '2026-11-30T00:00:00.000Z'},
+    }}));
+    const {mountTrophies} = await import('../src/ui-trophies.js');
+    const {openHonorAppearance, paintHonorAppearance} = await import('../src/ui-honor-appearance.js');
+    const progress = emptyProgress();
+    const trophies = mountTrophies({storage, badge, getProgress: () => progress,
+      openAppearance: back => openHonorAppearance(store, back)});
+    const store = createHonorAppearanceStore(storage, () => ({progress, trophies: trophies.store()}));
+    const paint = (loadout: ReturnType<typeof store.getEquipped>) => paintHonorAppearance(app as unknown as HTMLElement, store, loadout, false);
+    paint(store.getEquipped());
+    store.subscribe(paint);
+
+    badge.click();
+    content.querySelectorAll('button').find(node => node.textContent === honorLabel('collection'))!.click();
+    content.querySelector('[data-honor-category="table"]')!.click();
+    content.querySelector('[data-honor-choice="mako-table"]')!.click();
+    expect(content.querySelector('.honor-preview')!.textContent).toContain(trophyText('crawl-conqueror', 'en').title);
+    expect(content.querySelector('[data-honor-equip]')!.disabled).toBe(true);
+    content.querySelector('[data-honor-equip]')!.click();
+    expect(app.getAttribute('data-honor-table')).toBe('hybrid');
+    expect(map.has(STORAGE.honorAppearance)).toBe(false);
+
+    content.querySelector('[data-honor-category="card-back"]')!.click();
+    content.querySelector('[data-honor-choice="shinra-inspired-card-back"]')!.click();
+    content.querySelector('[data-honor-equip]')!.click();
+    expect(app.getAttribute('data-honor-card-back')).toBe('shinra-inspired');
+    expect(store.getEquipped()['card-back']).toBe('shinra-inspired-card-back');
+
+    content.querySelectorAll('button').find(node => node.textContent === honorLabel('defaults'))!.click();
+    expect(app.getAttribute('data-honor-card-back')).toBe('classic');
+    const saved = map.get(STORAGE.honorAppearance);
+    paintHonorAppearance(app as unknown as HTMLElement, store, store.getEquipped(), true);
+    expect(app.getAttribute('data-honor-table')).toBe('mako');
+    expect(map.get(STORAGE.honorAppearance)).toBe(saved);
+
+    content.querySelector('[data-honor-back]')!.click();
+    expect(content.querySelector('#trophyHall')).not.toBeNull();
+    expect(doc.activeElement?.textContent).toBe(honorLabel('collection'));
   });
 });

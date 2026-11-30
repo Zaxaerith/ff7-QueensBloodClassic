@@ -3,7 +3,7 @@ import {ARR_MS,DAS_MS,PassHold,watchGamepads,type ConfirmButtonMode,type Directi
 export const CARNIVAL_ACTION_EVENT='qb-carnival-action';
 export const GOLD_SAUCER_ACTION_EVENT='qb-gold-saucer-action';
 export type InputModality='keyboard'|'pointer'|'gamepad';
-export type InputContext='NAV_MENU'|'PREPARE'|'DIALOG_MODAL'|'MULLIGAN'|'MATCH_HAND_BROWSE'|'MATCH_BOARD_TARGET'|'MATCH_BOARD_INSPECT'|'MATCH_COMMAND'|'MATCH_PAUSE'|'NPC_TURN'|'PRESENTATION_LOCK'|'RESULT'|'REPLAY'|'CARNIVAL_STAGE'|'GOLD_SAUCER_STAGE';
+export type InputContext='NAV_MENU'|'PREPARE'|'DIALOG_MODAL'|'HONOR_APPEARANCE'|'MULLIGAN'|'MATCH_HAND_BROWSE'|'MATCH_BOARD_TARGET'|'MATCH_BOARD_INSPECT'|'MATCH_COMMAND'|'MATCH_PAUSE'|'NPC_TURN'|'PRESENTATION_LOCK'|'RESULT'|'REPLAY'|'CARNIVAL_STAGE'|'GOLD_SAUCER_STAGE';
 export type MatchControl='confirmPlay'|'confirmMulligan'|'passBtn'|'confirmPass'|'cardDetails'|'presentationSkip'|'resultsBtn';
 type Intent='confirm'|'cancel'|'details'|'editDeck'|'mulliganCommit'|'pass'|'menu'|'help';
 export type SemanticAction=
@@ -38,6 +38,7 @@ export function acceptsAction(context:InputContext,action:SemanticAction):boolea
   if(type==='editDeck')return context==='PREPARE';
   if(context==='DIALOG_MODAL')return type==='move'||type==='scroll'||type==='confirm'||type==='cancel'||type==='details'||
     (type==='control'&&action.control==='confirmPass');
+  if(context==='HONOR_APPEARANCE')return type==='move'||type==='scroll'||type==='confirm'||type==='cancel'||type==='switch';
   if(context==='MATCH_PAUSE')return type==='move'||type==='scroll'||type==='confirm'||type==='cancel'||type==='menu'||type==='help';
   if(context==='NPC_TURN'||context==='PRESENTATION_LOCK')return type==='confirm'||
     (type==='control'&&action.control==='presentationSkip');
@@ -250,7 +251,7 @@ export class InputManager {
         return;
       }
       const mapped=keys[key];
-      const action=mapped?.type==='switch'&&(key==='PageUp'||key==='PageDown')&&context==='DIALOG_MODAL'
+      const action=mapped?.type==='switch'&&(key==='PageUp'||key==='PageDown')&&(context==='DIALOG_MODAL'||context==='HONOR_APPEARANCE')
         ?{type:'scroll',step:mapped.step} as const:mapped;
       if(!action||!acceptsAction(context,action))return;
       event.preventDefault();

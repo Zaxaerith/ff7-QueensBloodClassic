@@ -22,6 +22,8 @@ import {mountGoldSaucer} from './ui-gold-saucer.js';
 import {mountTournament} from './ui-tournament.js';
 import {mountRoguelike} from './ui-roguelike.js';
 import {mountTrophies} from './ui-trophies.js';
+import {createHonorAppearanceStore, type HonorLoadout} from './honor-appearance.js';
+import {openHonorAppearance, paintHonorAppearance} from './ui-honor-appearance.js';
 import {carnivalMessages} from './i18n/carnival.js';
 import {MatchHistory,readActive,writeActive} from './match-archive.js';
 import {
@@ -172,13 +174,19 @@ const library=mountLibrary({
 });
 const audio=createAudioController();
 let roguelike:ReturnType<typeof mountRoguelike>|undefined;
+const getCrawlLedger=()=>roguelike?.ledger()??readCrawlStore(storage).data.ledger;
 const trophies=mountTrophies({
   storage,
   badge:$('trophyBadge'),
   getProgress:()=>progress,
-  getCrawlLedger:()=>roguelike?.ledger()??readCrawlStore(storage).data.ledger,
+  getCrawlLedger,
   playSfx:(cue,opts)=>audio.playSfx(cue,opts),
+  openAppearance:back=>openHonorAppearance(honorAppearance,back),
 });
+const honorAppearance=createHonorAppearanceStore(storage,()=>({progress,trophies:trophies.store(),crawlLedger:getCrawlLedger()}));
+const honorDemo=import.meta.env.DEV&&new URLSearchParams(globalThis.location?.search).get('honor-preview')==='1';
+const paintHonor=(loadout:HonorLoadout)=>paintHonorAppearance($('app'),honorAppearance,loadout,honorDemo);
+honorAppearance.subscribe(paintHonor);
 const challenge=mountChallenge(()=>navigate('prepare'),id=>resolveVisual(id),()=>progress,cue=>audio.playSfx(cue));
 const audioConfig=readAudioConfig(safeRead(storage,STORAGE.audio).raw);
 audio.setVolume('bgm',audioConfig.bgmVolume);
@@ -461,6 +469,7 @@ function refreshLocalizedPage(){
   if(route==='crawl')roguelike?.localize();
   updateBloodRankBadge();
   trophies.updateBadge(route==='game'||route==='replay');
+  paintHonor(honorAppearance.getEquipped());
   artImport?.localize();
 }
 $('bloodRankBadge').onclick=openHunterDossier;

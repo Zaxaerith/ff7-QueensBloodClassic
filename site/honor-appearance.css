@@ -1,0 +1,144 @@
+/* Appearance assets are keyed by the catalog's visualId, separately per category. */
+[data-honor-card-back="shinra-inspired"] {
+  --honor-back-art:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='none' stroke='%23cb5d56' stroke-width='3' d='m32 5 24 14v26L32 59 8 45V19zM17 32l15-15 15 15-15 15z'/%3E%3Cpath fill='%23df9a7c' d='m26 32 6-6 6 6-6 6z'/%3E%3C/svg%3E") center / 54% auto no-repeat,
+    repeating-linear-gradient(45deg, #cfb0a21a 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, #403b43, #181a22 58%, #29222a);
+  --honor-back-edge: #bc7770;
+}
+#app[data-honor-card-back="shinra-inspired"] :is(#view-game, #view-gold-saucer, #view-tournament, #view-crawl, #view-carnival, #view-replay) :is(.frame-card-back, .match-card-back):not(:has(.qb-card)),
+.honor-swatch[data-honor-card-back="shinra-inspired"] {
+  background: var(--honor-back-art);
+  border-color: var(--honor-back-edge);
+  box-shadow: inset 0 0 0 2px #17151b, inset 0 0 0 3px #90504c, 2px 4px 7px #080a13ba;
+}
+
+[data-honor-table="mako"] {
+  --honor-mako-scene: radial-gradient(ellipse at 50% 22%, #153d39, #0b1e20 58%, #050f13);
+  --honor-mako-felt: linear-gradient(155deg, #224a42, #123230 48%, #0a2527);
+  --honor-mako-tile: #234740;
+  --honor-mako-tile-alt: #2e5247;
+}
+#app[data-honor-table="mako"] :is(#view-game, #view-replay).view .battle-window[data-background="hybrid"]:not([data-honor-table-preview]),
+#app[data-honor-table="mako"] .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) {
+  background: var(--honor-mako-scene);
+  --honor-play-felt: var(--honor-mako-felt);
+  --honor-play-tile: var(--honor-mako-tile);
+  --honor-play-tile-alt: var(--honor-mako-tile-alt);
+}
+#app[data-honor-table="mako"] :is(#view-game, #view-replay) .battle-window[data-background="hybrid"]:not([data-honor-table-preview])::before {
+  background: var(--honor-play-felt) padding-box, linear-gradient(135deg, #9bb5a6, #30574e 50%, #72968a) border-box;
+}
+#app[data-honor-table="mako"] .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) .frame-table::before {
+  background: var(--honor-play-felt);
+}
+#app[data-honor-table="mako"] .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) .frame-table .tile:not(.pawn-0, .pawn-1, .owner-0, .owner-1, .preview-pawn) {
+  --slate-top: var(--honor-play-tile);
+  --slate-bottom: #132f30;
+  --slate-rim: #a1d9be48;
+}
+#app[data-honor-table="mako"] .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) .frame-table .tile:nth-child(odd):not(.pawn-0, .pawn-1, .owner-0, .owner-1, .preview-pawn) {
+  --slate-top: var(--honor-play-tile-alt);
+}
+
+[data-honor-frame="shadowblood"] {
+  --honor-frame-edge: #af605e;
+  --honor-frame-shadow: inset 0 1px #e9aa9b80, inset 0 0 0 3px #3c2029,
+    inset 0 -5px #190f17, 0 3px #1c1017, 0 9px 14px #07060bc7;
+}
+#app[data-honor-frame="shadowblood"] .view .frame-table::before {
+  border-color: var(--honor-frame-edge);
+  box-shadow: var(--honor-frame-shadow);
+}
+#app[data-honor-preview]::after {
+  content: attr(data-honor-preview);
+  position: fixed;
+  z-index: 20;
+  inset: auto auto .4rem .5rem;
+  padding: .2rem .45rem;
+  background: #101838;
+  color: #f8dc82;
+  font-size: .78rem;
+  pointer-events: none;
+}
+
+.honor-collection {
+  display: grid;
+  gap: .85rem;
+}
+.honor-categories, .honor-catalog, .honor-actions {
+  display: grid;
+  gap: .5rem;
+}
+.honor-categories { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.honor-catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.honor-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.honor-collection button { min-width: 0; overflow-wrap: anywhere; }
+#infoDialog .honor-collection [aria-pressed="true"] {
+  border-color: var(--gold, #f8dc82);
+  box-shadow: inset 0 -2px var(--gold, #f8dc82);
+}
+#infoDialog .honor-choice {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: .6rem;
+  min-height: 4.5rem;
+  text-align: start;
+}
+.honor-choice .honor-swatch { grid-row: span 2; }
+.honor-choice-status { font-size: .82rem; color: var(--muted, #c5cfeb); }
+.honor-choice[data-equipped="true"] .honor-choice-status { color: var(--gold, #f8dc82); }
+.honor-preview {
+  padding: .8rem;
+  border: 1px solid var(--qbc-steel, #526696);
+  background: var(--qbc-well, #071335);
+  box-shadow: var(--qbc-well-shadow);
+}
+.honor-preview-body {
+  display: grid;
+  grid-template-columns: minmax(5rem, .65fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: .75rem;
+  margin-block-start: .5rem;
+}
+.honor-preview-text { overflow-wrap: anywhere; }
+.honor-preview-text p { margin-block: .25rem 0; }
+.honor-requirement { margin-block-start: .65rem; padding-inline-start: .6rem; border-inline-start: 1px solid #ac935c; }
+.honor-swatch {
+  pointer-events: none;
+  justify-self: center;
+  width: 100%;
+  max-width: 11.5rem;
+  aspect-ratio: 1.55;
+}
+.honor-swatch[data-honor-sample="card-back"] { width: 68%; max-width: 4.6rem; aspect-ratio: .70; }
+.honor-swatch:is([data-honor-sample="table"],[data-honor-sample="frame"]) {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--honor-frame-edge, #9eb3e2);
+  background: var(--honor-mako-felt, #192746);
+  box-shadow: var(--honor-frame-shadow, inset 0 0 0 2px #364a71);
+}
+.honor-swatch > i { background: var(--honor-mako-tile, #2a406f); }
+.honor-swatch > i:nth-child(odd) { background: var(--honor-mako-tile-alt, #344c7d); }
+.honor-swatch[data-honor-sample="emblem"] {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  aspect-ratio: 1;
+  border: 1px solid #d6ac66;
+  border-radius: 50%;
+  background: #203f87;
+  color: #f8dc82;
+  font-size: 1.2rem;
+}
+.honor-save-status:empty { display: none; }
+@media (max-width: 520px) {
+  .honor-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .honor-catalog { grid-template-columns: minmax(0, 1fr); }
+  .honor-actions { grid-template-columns: minmax(0, 1fr); }
+}

@@ -4,6 +4,7 @@ import {starterDeck} from '../src/cards.js';
 import {termRecord} from '../src/i18n/card-names.js';
 import {bossProfile, opponentName} from '../src/i18n/game-labels.js';
 import {setLocale, t} from '../src/i18n/index.js';
+import {honorLabel} from '../src/i18n/honor-appearance-i18n.js';
 import {locales} from '../src/i18n/locales.js';
 import {MATCH_KEY, MatchHistory, restoreMatch, saveMatch} from '../src/match-archive.js';
 import {startMatch, type MatchSettings} from '../src/match-flow.js';
@@ -219,19 +220,30 @@ describe('M12 Shadowblood Queen UI, localization and tabletop theme', () => {
     const select = Object.assign(makeNode('select'), {
       addEventListener: (type: string, fn: () => void) => { listeners.set(type, fn); },
     });
-    const localize = mountBackgroundPicker(host as unknown as HTMLElement, select as unknown as HTMLSelectElement);
-    expect(select.value).toBe('hybrid');
+    const picker = mountBackgroundPicker(host as unknown as HTMLElement, select as unknown as HTMLSelectElement);
+    const equipped = select.value;
+    expect(equipped).toBe('match-appearance');
     expect(host.dataset.background).toBe('hybrid');
     expect(select.children.some(opt => (opt as unknown as {value: string}).value === 'shadowblood-queen')).toBe(true);
 
     select.value = 'shadowblood-queen';
     listeners.get('change')?.();
     expect(host.dataset.background).toBe('shadowblood-queen');
+    expect(host.dataset.honorTablePreview).toBe('');
 
     setLocale('ja');
-    localize();
+    picker.localize();
     expect(select.value).toBe('shadowblood-queen');
     const jaOption = select.children.find(opt => (opt as unknown as {value: string}).value === 'shadowblood-queen') as unknown as {text: string};
-    expect(jaOption.text).toBe(t('themeShadowbloodQueen'));
+    expect(jaOption.text).toBe(`${t('themeShadowbloodQueen')} · ${honorLabel('temporary')}`);
+
+    picker.reset('shadowblood-queen');
+    select.value = 'hybrid';
+    listeners.get('change')?.();
+    expect(host.dataset.background).toBe('hybrid');
+    select.value = equipped;
+    listeners.get('change')?.();
+    expect(host.dataset.background).toBe('shadowblood-queen');
+    expect(host.dataset.honorTablePreview).toBeUndefined();
   });
 });

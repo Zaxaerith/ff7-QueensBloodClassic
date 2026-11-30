@@ -1,4 +1,5 @@
 import {getLocale,t,type MessageKey} from '../i18n/index.js';
+import {honorLabel} from '../i18n/honor-appearance-i18n.js';
 import {$,element} from '../ui-dom.js';
 import type {Direction} from '../ui-gamepad.js';
 import {CARNIVAL_ACTION_EVENT,GOLD_SAUCER_ACTION_EVENT,InputManager,allowsPass,inputContext,type InputContext,type MatchControl,type SemanticAction} from './input-manager.js';
@@ -88,6 +89,7 @@ export function mountMatchInput(view:MatchView):InputManager {
   const playButton=$<HTMLButtonElement>('confirmPlay'),detailsButton=$<HTMLButtonElement>('cardDetails');
   const passButton=$<HTMLButtonElement>('passBtn');
   const dialog=$<HTMLDialogElement>('infoDialog');
+  const honorCollection=()=>dialog.querySelector<HTMLElement>('[data-honor-appearance]');
   const hint=element('div','gamepad-hints'),dialogHint=element('div','gamepad-hints');
   const challengeHints=$('challengeHints');
   const prepareHints=element('p','gamepad-hints frame-prepare-hints');
@@ -125,6 +127,7 @@ export function mountMatchInput(view:MatchView):InputManager {
   const tournamentRoot=()=>document.getElementById('view-tournament');
   const tournamentStage=()=>route()==='tournament'?tournamentRoot()?.querySelector<HTMLElement>('.tourney-stage:not([hidden])')??null:null;
   const context=():InputContext=>{
+    if(dialog.open&&honorCollection())return 'HONOR_APPEARANCE';
     if(route()==='game'&&menu.open&&!dialog.open)return 'MATCH_PAUSE';
     const cursor=view.cursor(),focus=active();
     const zone=input.modality!=='pointer'&&commands.contains(focus)&&focus!==passButton?'command'
@@ -224,6 +227,23 @@ export function mountMatchInput(view:MatchView):InputManager {
   }
   function handleOutside(action:SemanticAction,current:InputContext){
     const type=action.type;
+    if(current==='HONOR_APPEARANCE'){
+      const collection=honorCollection()!;
+      const node=active();
+      if(type==='cancel')activate(collection.querySelector('[data-honor-back]'));
+      else if(type==='confirm'){
+        if(node?.matches('[data-honor-choice]'))activate(collection.querySelector('[data-honor-equip]'));
+        else activate(node);
+      }else if(type==='switch'){
+        const tabs=items(collection,'[data-honor-category]');
+        const index=tabs.findIndex(tab=>tab.getAttribute('aria-pressed')==='true');
+        activate(tabs[(index+action.step+tabs.length)%tabs.length]);
+      }else if(type==='move'){
+        const buttons=items(collection);
+        (node&&collection.contains(node)?spatialNeighbor(node,buttons,action.direction):buttons[0])?.focus();
+      }else if(type==='scroll')dialog.scrollBy(0,120*action.step);
+      return;
+    }
     if(current==='DIALOG_MODAL'){
       const options=items(dialog,input.modality==='gamepad'?controls+', '+formControls:controls);
       if(type==='cancel'||type==='details')activate($('dialogClose'));
@@ -353,7 +373,7 @@ export function mountMatchInput(view:MatchView):InputManager {
       tournamentRoot()?.dispatchEvent(new CustomEvent<SemanticAction>(TOURNAMENT_ACTION_EVENT,{detail:action}));
       return;
     }
-    if(current==='DIALOG_MODAL'||current==='NAV_MENU'||current==='PREPARE'||current==='REPLAY'){handleOutside(action,current);return;}
+    if(current==='DIALOG_MODAL'||current==='HONOR_APPEARANCE'||current==='NAV_MENU'||current==='PREPARE'||current==='REPLAY'){handleOutside(action,current);return;}
     if(current==='MATCH_PAUSE'){
       if(type==='cancel'||type==='menu')closeMenu();
       else if(type==='help')activate($('matchHelp'));
@@ -456,7 +476,7 @@ export function mountMatchInput(view:MatchView):InputManager {
     setText(summary,menu.open?t('paused'):pauseLabel[getLocale()]);
     const show=route()==='game'&&(opening||browseContexts.has(current))&&!menu.open&&gamepad;
     setHidden(playHints,!show);
-    setHidden(hint,show||route()!=='game'||(!gamepad&&!input.unsupported)||current==='DIALOG_MODAL');
+    setHidden(hint,show||route()!=='game'||(!gamepad&&!input.unsupported)||current==='DIALOG_MODAL'||current==='HONOR_APPEARANCE');
     setHidden(dialogHint,!gamepad||!dialog.open);
     setHidden(prepareHints,current!=='PREPARE'||!gamepad);
     setHidden(challengeHints,current!=='NAV_MENU'||route()!=='home'||!gamepad||!active()?.matches('[data-opponent]'));
@@ -527,6 +547,7 @@ export function mountMatchInput(view:MatchView):InputManager {
       label(details,'cardDetails2'),
     ];
     if(current==='NPC_TURN'||current==='PRESENTATION_LOCK')hintLabel.textContent=usable($('presentationSkip'))?label(confirm,'skipAnimation'):'';
+    else if(current==='HONOR_APPEARANCE')dialogHint.textContent=[`${shoulders} ${honorLabel('collection')}`,`${confirm} ${honorLabel('equip')}`,label(cancel,'back')].join('　');
     else if(current==='DIALOG_MODAL')dialogHint.textContent=labels.slice(0,2).join('　');
     else hintLabel.textContent=(current==='MULLIGAN'?[...labels,label(pass,'confirmMulligan')]:labels).join('　');
   }

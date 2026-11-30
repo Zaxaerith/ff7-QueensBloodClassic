@@ -6,6 +6,7 @@ import {
 } from './achievements.js';
 import type {Game} from './engine.js';
 import {trophyText} from './i18n/achievements-i18n.js';
+import {honorLabel} from './i18n/honor-appearance-i18n.js';
 import {getLocale, t} from './i18n/index.js';
 import type {PlayerProgress} from './progress.js';
 import type {CrawlLedger} from './roguelike.js';
@@ -20,6 +21,7 @@ export interface TrophyHooks {
   getProgress: () => PlayerProgress;
   getCrawlLedger?: () => CrawlLedger;
   playSfx?: (cue: SfxCue, options?: {skipIfVictoryTrack?: boolean}) => void;
+  openAppearance?: (back: () => void) => void;
 }
 
 type TrophyFilter = 'all' | TrophyCategory;
@@ -180,10 +182,12 @@ export function mountTrophies(hooks: TrophyHooks) {
     return result.newlyUnlocked;
   }
 
-  function openHall() {
+  function openHall(returning = false) {
     try { hooks.playSfx?.('confirm'); } catch { /* Audio is optional. */ }
     const container = element('div', 'trophy-hall');
     container.id = 'trophyHall';
+    const openAppearance = hooks.openAppearance;
+    const appearanceButton = openAppearance && button(honorLabel('collection'), () => openAppearance(() => openHall(true)));
 
     const renderHall = () => {
       const locale = getLocale();
@@ -200,6 +204,7 @@ export function mountTrophies(hooks: TrophyHooks) {
         tierCounts.append(pill);
       }
       topRow.append(ratio, tierCounts);
+      if (appearanceButton) topRow.append(appearanceButton);
 
       const meter = element('progress', 'trophy-meter');
       meter.max = sum.totalCount;
@@ -269,12 +274,12 @@ export function mountTrophies(hooks: TrophyHooks) {
 
     renderHall();
     openDialog(t('trophyHallTitle'), container, {
-      initial: container.querySelector<HTMLElement>('.trophy-filter-btn') ?? container,
+      initial: (returning && appearanceButton) || container.querySelector<HTMLElement>('.trophy-filter-btn') || container,
       returnTo: hooks.badge,
     });
   }
 
-  hooks.badge.onclick = openHall;
+  hooks.badge.onclick = () => openHall();
   updateBadge();
 
   return {

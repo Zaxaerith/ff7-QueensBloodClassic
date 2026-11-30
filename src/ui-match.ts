@@ -52,7 +52,7 @@ interface MatchHooks {
 }
 export function mountMatch(hooks:MatchHooks){
   let renderedLocale=getLocale();
-  const localizeBackground=mountBackgroundPicker($('board').closest<HTMLElement>('.battle-window')!,$<HTMLSelectElement>('battleBackground'));
+  const backgroundPicker=mountBackgroundPicker($('board').closest<HTMLElement>('.battle-window')!,$<HTMLSelectElement>('battleBackground'));
   // A cursor may point anywhere. A commit must still originate in legalMoves.
   let game:Game|null=null,selected:number|null=null,focusedCard:number|null=null,target:number|null=null,lastBoard:number|null=null;
   const selectedMulligan=new Set<number>(),botClient=new BotClient();
@@ -98,9 +98,7 @@ export function mountMatch(hooks:MatchHooks){
   const warning=element('p','match-storage-warning');warning.hidden=true;warning.setAttribute('role','alert');table.parentElement!.append(warning);
   const currentSave=()=>saveMatch(game!,activeSettings,deckName,matchId);
   function defaultBackground(opponentId?:string){
-    const bg=findBossChallenger(opponentId)?.battleBackgroundId??'hybrid';
-    table.parentElement!.dataset.background=bg;
-    $<HTMLSelectElement>('battleBackground').value=bg;
+    backgroundPicker.reset(findBossChallenger(opponentId)?.battleBackgroundId);
   }
   function resumeAudio(){
     if(!game||!audio?.visible())return;
@@ -281,7 +279,7 @@ export function mountMatch(hooks:MatchHooks){
     skip.textContent=t('skipAnimation');fastText.textContent=t('fastAnimationsThisSession');
     const locale=getLocale();
     if(renderedLocale!==locale){
-      localizeBackground();
+      backgroundPicker.localize();
       lastMessage='';
       renderedLocale=locale;
     }

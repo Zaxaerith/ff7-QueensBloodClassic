@@ -2,6 +2,13 @@
 
 This file tracks user-facing project state. Internal cleanup and unpublished source preparation do not change the released game.
 
+## v1.5.0 — 2026-12-01
+
+- Added 13 unlockable Honor Appearances (card backs, tables, frames, and emblems) with pure-CSS FrameUI v3 styles, optional 13-texture local pixel pack (`tools/honor-appearance.py`), and 11-locale localization.
+- Expanded Achievement Showcase from 30 to 40 trophies with retroactive sync and live unlock toasts.
+- Added Daily Blood Trial (seeded daily modifier challenge with streak tracking) and an Interactive 4-Lesson Tutorial.
+- 新增 13 项可解锁荣誉外观（纯 CSS 与可选本地像素贴图）、40 项奖杯成就、每日血战试炼与交互式新手教学。
+
 ## v1.4.0 — 2026-11-28
 
 - Added Blood Crawl with a three-act branching Mako map, 20 Materia Relics, Heat 0–3, card and relic drafts, Campfires and Gold Saucer events.

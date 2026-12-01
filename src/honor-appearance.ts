@@ -60,6 +60,9 @@ const catalog:readonly HonorAppearance[]=[
   appearance('shinra-champion-emblem','emblem','shinra-champion',{type:'trophy',trophyId:'cruise-champion'}),
   appearance('shadowblood-emblem','emblem','shadowblood',{type:'trophy',trophyId:'nightmare-survivor'}),
   appearance('platinum-emblem','emblem','platinum',{type:'trophy',trophyId:'platinum-master'}),
+  appearance('cetra-card-back','card-back','cetra',{type:'trophy',trophyId:'tutorial-graduate'}),
+  appearance('daily-champion-card-back','card-back','daily-champion',{type:'trophy',trophyId:'daily-gold'}),
+  appearance('lifestream-table','table','lifestream',{type:'trophy',trophyId:'daily-streak-3'}),
 ];
 const byId=new Map(catalog.map(item=>[item.id,item]));
 

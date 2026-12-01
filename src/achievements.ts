@@ -2,7 +2,8 @@ import {SHADOWBLOOD_QUEEN_ID} from './boss-challengers.js';
 import {byId} from './cards.js';
 import {computeCareerCollection} from './career.js';
 import {challengers} from './challengers.js';
-import {outcome,type Game} from './engine.js';
+import {cardStatus,outcome,type Game} from './engine.js';
+import type {DailySummary} from './daily-challenge.js';
 import {goldSaucerChallenges} from './gold-saucer-catalog.js';
 import {computeBloodRank,type PlayerProgress} from './progress.js';
 import {puzzleCatalog} from './puzzle-catalog.js';
@@ -50,6 +51,17 @@ export type TrophyId=
   | 'materia-collector'
   | 'crawl-conqueror'
   | 'crawl-inferno'
+  // v1.5 Expansion (10)
+  | 'tutorial-graduate'
+  | 'daily-initiate'
+  | 'daily-gold'
+  | 'daily-streak-3'
+  | 'appearance-stylist'
+  | 'appearance-collector'
+  | 'aura-architect'
+  | 'debuff-weaver'
+  | 'replacement-specialist'
+  | 'crawl-flawless'
   // Platinum (1)
   | 'platinum-master';
 
@@ -93,6 +105,17 @@ export const TROPHY_CATALOG:readonly TrophySpec[]=[
   {id:'materia-collector',tier:'silver',category:'roguelike'},
   {id:'crawl-conqueror',tier:'gold',category:'roguelike'},
   {id:'crawl-inferno',tier:'gold',category:'roguelike'},
+  // v1.5 Expansion (10)
+  {id:'tutorial-graduate',tier:'bronze',category:'modes'},
+  {id:'daily-initiate',tier:'bronze',category:'modes'},
+  {id:'daily-gold',tier:'silver',category:'modes'},
+  {id:'daily-streak-3',tier:'gold',category:'modes'},
+  {id:'appearance-stylist',tier:'bronze',category:'campaign'},
+  {id:'appearance-collector',tier:'gold',category:'campaign'},
+  {id:'aura-architect',tier:'silver',category:'tactics'},
+  {id:'debuff-weaver',tier:'silver',category:'tactics'},
+  {id:'replacement-specialist',tier:'bronze',category:'tactics'},
+  {id:'crawl-flawless',tier:'gold',category:'roguelike'},
   // Platinum (1)
   {id:'platinum-master',tier:'platinum',category:'campaign'},
 ];
@@ -130,6 +153,10 @@ export interface TrophySyncInput {
   readonly careerUnlockedUnique?:number;
   readonly crawlLedger?:CrawlLedger;
   readonly customPuzzleVerified?:boolean;
+  readonly tutorialGraduated?:boolean;
+  readonly dailySummary?:DailySummary;
+  readonly unlockedAppearancesCount?:number;
+  readonly crawlFlawless?:boolean;
 }
 
 export interface MatchTrophyContext {
@@ -146,7 +173,7 @@ export interface TrophyEvaluationResult {
 
 export interface TrophySummary {
   readonly unlockedCount:number;
-  readonly totalCount:30;
+  readonly totalCount:40;
   readonly byTier:{
     readonly bronze:number;
     readonly silver:number;
@@ -234,14 +261,24 @@ export function syncTrophiesFromState(
   const nightmare=progress.survival['survival-nightmare'];
   if(nightmare&&(nightmare.clears>0||nightmare.bestRank!==null))earned.push('nightmare-survivor');
 
-  // Workshop & Roguelike
+  // Workshop, Tutorial, Daily, Honor Appearances & Roguelike
   if(customPuzzleVerified)earned.push('workshop-architect');
+  if(input.tutorialGraduated)earned.push('tutorial-graduate');
+  if(input.dailySummary){
+    if(input.dailySummary.totalCleared>=1)earned.push('daily-initiate');
+    if(input.dailySummary.goldCount>=1)earned.push('daily-gold');
+    if(input.dailySummary.bestStreak>=3)earned.push('daily-streak-3');
+  }
+  if((input.unlockedAppearancesCount??0)>=6)earned.push('appearance-stylist');
+  if((input.unlockedAppearancesCount??0)>=12)earned.push('appearance-collector');
   if(crawlLedger){
     if(crawlLedger.bestActReached>=2||crawlLedger.runsCleared>0)earned.push('crawl-initiate');
     if(crawlLedger.relicsUnlocked.length>=5)earned.push('materia-collector');
     if(crawlLedger.runsCleared>0)earned.push('crawl-conqueror');
     if(crawlLedger.bestHeatCleared>=1)earned.push('crawl-inferno');
   }
+  const ledgerFlawless=(crawlLedger as {flawlessClears?:number}|undefined)?.flawlessClears??0;
+  if(input.crawlFlawless||ledgerFlawless>=1)earned.push('crawl-flawless');
 
   return awardTrophies(store,earned,nowIso);
 }
@@ -270,10 +307,16 @@ export function evaluateMatchTrophies(
   if(destroyedCount>=4)earned.push('demolitionist');
 
   let alliedTokens=0;
+  let enhancedAllies=0;
+  let enfeebledEnemies=0;
   for(const row of game.board){
     for(const tile of row){
-      if(tile.card&&tile.card.owner===0&&tile.card.id>=1000){
-        alliedTokens++;
+      if(!tile.card)continue;
+      if(tile.card.owner===0){
+        if(tile.card.id>=1000)alliedTokens++;
+        if(cardStatus(tile.card)==='enhanced')enhancedAllies++;
+      } else if(cardStatus(tile.card)==='enfeebled'){
+        enfeebledEnemies++;
       }
     }
   }
@@ -286,6 +329,11 @@ export function evaluateMatchTrophies(
   }
 
   if(margin===1||margin===2)earned.push('razor-thin');
+  if(enhancedAllies>=5)earned.push('aura-architect');
+  if(enfeebledEnemies>=3)earned.push('debuff-weaver');
+
+  const playerReplaced=game.events.filter(e=>e.type==='CardReplaced'&&e.player===0).length;
+  if(playerReplaced>=2)earned.push('replacement-specialist');
 
   return awardTrophies(store,earned,nowIso);
 }
@@ -303,7 +351,7 @@ export function trophySummary(store:TrophyStore):TrophySummary {
   const unlockedCount=bronze+silver+gold+platinum;
   return {
     unlockedCount,
-    totalCount:30,
+    totalCount:40,
     byTier:{bronze,silver,gold,platinum},
     platinumUnlocked:Boolean(store.unlocked['platinum-master']),
   };

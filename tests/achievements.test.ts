@@ -26,7 +26,11 @@ class MemoryStore implements StoragePort {
   setItem(key:string,value:string){this.values.set(key,value);}
 }
 
-function makeFinishedGame(board:PositionTile[],destroyedEvents=0):Game {
+function makeFinishedGame(
+  board:PositionTile[],
+  destroyedEvents=0,
+  playerReplacedEvents=0,
+):Game {
   const game=createPosition({
     phase:'finished',
     turn:0,
@@ -38,14 +42,17 @@ function makeFinishedGame(board:PositionTile[],destroyedEvents=0):Game {
   for(let i=0;i<destroyedEvents;i++){
     game.events.push({seq:game.events.length+1,type:'CardDestroyed',player:1,cardId:1,row:0,col:4});
   }
+  for(let i=0;i<playerReplacedEvents;i++){
+    game.events.push({seq:game.events.length+1,type:'CardReplaced',player:0,cardId:1,row:0,col:0});
+  }
   return game;
 }
 
-test('30-trophy catalog has unique IDs, valid tiers, and complete 11-locale titles and descriptions',()=>{
-  expect(TROPHY_CATALOG).toHaveLength(30);
+test('40-trophy catalog has unique IDs, preserves legacy IDs, and provides complete 11-locale text',()=>{
+  expect(TROPHY_CATALOG).toHaveLength(40);
   const ids=new Set(TROPHY_CATALOG.map(t=>t.id));
-  expect(ids.size).toBe(30);
-  expect(TROPHY_CATALOG[29]).toEqual({id:'platinum-master',tier:'platinum',category:'campaign'});
+  expect(ids.size).toBe(40);
+  expect(TROPHY_CATALOG[39]).toEqual({id:'platinum-master',tier:'platinum',category:'campaign'});
   expect(TROPHY_CATALOG.filter(t=>t.tier==='platinum')).toHaveLength(1);
 
   for(const locale of locales){
@@ -57,8 +64,8 @@ test('30-trophy catalog has unique IDs, valid tiers, and complete 11-locale titl
   }
 });
 
-test('retroactive syncTrophiesFromState unlocks campaign, mode, workshop, and Blood Crawl trophies cleanly',()=>{
-  const now='2026-11-28T18:00:00.000Z';
+test('retroactive syncTrophiesFromState unlocks all 29 non-tactical trophies (campaign, modes, daily, tutorial, appearances, crawl)',()=>{
+  const now='2026-12-01T17:00:00.000Z';
   let store=emptyTrophyStore();
   let progress=emptyProgress();
 
@@ -71,7 +78,7 @@ test('retroactive syncTrophiesFromState unlocks campaign, mode, workshop, and Bl
   // Idempotent re-sync yields zero newly unlocked trophies.
   expect(syncTrophiesFromState(store,{progress},now).newlyUnlocked).toEqual([]);
 
-  // Defeat all 33 world challengers + Shadowblood Queen + Tournament + Exhibition + 22 Carnival + 6 Gold Saucer + Survival Gold + Nightmare.
+  // Complete all world challengers, boss, tournament, exhibition, carnival, gold saucer, survival, daily, tutorial, appearances, crawl.
   for(const npc of challengers){
     progress=recordChallengerResult(progress,npc.id,'normal',22,10,0);
   }
@@ -98,6 +105,10 @@ test('retroactive syncTrophiesFromState unlocks campaign, mode, workshop, and Bl
     progress,
     crawlLedger,
     customPuzzleVerified:true,
+    tutorialGraduated:true,
+    dailySummary:{currentStreak:3,bestStreak:3,totalCleared:3,goldCount:2},
+    unlockedAppearancesCount:12,
+    crawlFlawless:true,
   },now);
   store=res.store;
 
@@ -107,6 +118,8 @@ test('retroactive syncTrophiesFromState unlocks campaign, mode, workshop, and Bl
     'cruise-champion','overfang-challenger','carnival-apprentice','carnival-virtuoso',
     'gold-saucer-star','survival-bronze','survival-gold','nightmare-survivor',
     'workshop-architect','crawl-initiate','materia-collector','crawl-conqueror','crawl-inferno',
+    'tutorial-graduate','daily-initiate','daily-gold','daily-streak-3',
+    'appearance-stylist','appearance-collector','crawl-flawless',
   ];
   for(const id of expectedUnlocked){
     expect(store.unlocked[id],id).toEqual({unlockedAt:now});
@@ -114,15 +127,14 @@ test('retroactive syncTrophiesFromState unlocks campaign, mode, workshop, and Bl
   // Platinum MUST NOT unlock while tactical trophies are still missing.
   expect(store.unlocked['platinum-master']).toBeUndefined();
   expect(trophySummary(store)).toMatchObject({
-    unlockedCount:22,
-    totalCount:30,
+    unlockedCount:29,
+    totalCount:40,
     platinumUnlocked:false,
   });
 });
 
-test('evaluateMatchTrophies detects all 7 tactical feats and automatically awards Platinum #30 at 29/29',()=>{
-  const now='2026-11-28T18:05:00.000Z';
-  // Start with the 22 non-tactical trophies already unlocked.
+test('evaluateMatchTrophies detects all 10 tactical feats and automatically awards Platinum #40 at 39/39',()=>{
+  const now='2026-12-01T17:05:00.000Z';
   let progress=emptyProgress();
   for(const npc of challengers)progress=recordChallengerResult(progress,npc.id,'normal',22,10,0);
   progress=recordChallengerResult(progress,SHADOWBLOOD_QUEEN_ID,'hard',34,18,0);
@@ -135,18 +147,24 @@ test('evaluateMatchTrophies detects all 7 tactical feats and automatically award
     runsStarted:1,runsCleared:1,bestHeatCleared:2,bestActReached:3,
     relicsUnlocked:['fire','ice','lightning','restore','ifrit'],
   };
-  let store=syncTrophiesFromState(emptyTrophyStore(),{progress,crawlLedger,customPuzzleVerified:true},now).store;
+  let store=syncTrophiesFromState(emptyTrophyStore(),{
+    progress,
+    crawlLedger,
+    customPuzzleVerified:true,
+    tutorialGraduated:true,
+    dailySummary:{currentStreak:3,bestStreak:3,totalCleared:3,goldCount:1},
+    unlockedAppearancesCount:12,
+    crawlFlawless:true,
+  },now).store;
 
-  // Losing match unlocks zero tactical trophies even with huge power.
+  // Losing match unlocks zero tactical trophies.
   const lossGame=makeFinishedGame([
     {row:0,col:0,owner:0,cardId:1},
     {row:0,col:4,owner:1,cardId:114},
-  ],5);
+  ],5,3);
   expect(evaluateMatchTrophies(store,lossGame,{mode:'classic',deck:starterDeck,opponentTier:'advanced'},now).newlyUnlocked).toEqual([]);
 
-  // Match 1: shutout + landslide (>= 40) + titan-lane (>= 25 in row 0) + demolitionist (4 destroys) + token-commander (4 tokens) + pauper-triumph (0 legendaries vs advanced)
-  // Row 0: 4 allied #1963 (Diamond Dust 6, token id >= 1000, power 6 each = 24) + #011 Elphadunk (power 4) -> 28 in Row 0!
-  // Row 1: #021 Ogre (5) + #021 Ogre (5) + #011 Elphadunk (4) -> 14 in Row 1! Total = 42 : 0!
+  // Match 1: shutout + landslide + titan-lane + demolitionist + token-commander + pauper-triumph
   const megaWin=makeFinishedGame([
     {row:0,col:0,owner:0,cardId:1963},
     {row:0,col:1,owner:0,cardId:1963},
@@ -156,32 +174,50 @@ test('evaluateMatchTrophies detects all 7 tactical feats and automatically award
     {row:1,col:0,owner:0,cardId:21},
     {row:1,col:1,owner:0,cardId:21},
     {row:1,col:2,owner:0,cardId:11},
-  ],4);
+  ],4,0);
   const megaRes=evaluateMatchTrophies(store,megaWin,{
     mode:'classic',
-    deck:starterDeck, // zero legendaries!
+    deck:starterDeck,
     opponentTier:'advanced',
   },now);
   expect(megaRes.newlyUnlocked.map(t=>t.id)).toEqual([
     'shutout','landslide','titan-lane','demolitionist','token-commander','pauper-triumph',
   ]);
   store=megaRes.store;
-  // 28/29 unlocked — Platinum still locked until razor-thin!
-  expect(trophySummary(store).unlockedCount).toBe(28);
+  expect(trophySummary(store).unlockedCount).toBe(35);
+
+  // Match 2: aura-architect (5 enhanced allies) + debuff-weaver (3 enfeebled enemies) + replacement-specialist (2 CardReplaced by P0)
+  const comboWin=makeFinishedGame([
+    {row:0,col:0,owner:0,cardId:1,permanentDelta:2},
+    {row:0,col:1,owner:0,cardId:1,permanentDelta:2},
+    {row:0,col:2,owner:0,cardId:1,permanentDelta:2},
+    {row:1,col:0,owner:0,cardId:1,permanentDelta:2},
+    {row:1,col:1,owner:0,cardId:1,permanentDelta:2},
+    {row:2,col:2,owner:1,cardId:21,permanentDelta:-1},
+    {row:2,col:3,owner:1,cardId:21,permanentDelta:-1},
+    {row:2,col:4,owner:1,cardId:21,permanentDelta:-1},
+  ],0,2);
+  const comboRes=evaluateMatchTrophies(store,comboWin,{mode:'classic',deck:starterDeck},now);
+  expect(comboRes.newlyUnlocked.map(t=>t.id)).toEqual([
+    'aura-architect','debuff-weaver','replacement-specialist',
+  ]);
+  store=comboRes.store;
+  // 38/39 unlocked — Platinum still locked until razor-thin!
+  expect(trophySummary(store).unlockedCount).toBe(38);
   expect(store.unlocked['platinum-master']).toBeUndefined();
 
-  // Match 2: razor-thin win (Row 0: 5 vs 0, Row 1: 0 vs 4 -> 5 : 4, margin === 1) -> triggers razor-thin AND auto-awards Platinum #30!
+  // Match 3: razor-thin win (5 : 4) -> triggers razor-thin AND auto-awards Platinum #40!
   const thinWin=makeFinishedGame([
-    {row:0,col:0,owner:0,cardId:21}, // power 5
-    {row:1,col:4,owner:1,cardId:11}, // power 4
+    {row:0,col:0,owner:0,cardId:21},
+    {row:1,col:4,owner:1,cardId:11},
   ]);
   const thinRes=evaluateMatchTrophies(store,thinWin,{mode:'classic',deck:starterDeck},now);
   expect(thinRes.newlyUnlocked.map(t=>t.id)).toEqual(['razor-thin','platinum-master']);
   store=thinRes.store;
 
   const summary=trophySummary(store);
-  expect(summary.unlockedCount).toBe(30);
-  expect(summary.totalCount).toBe(30);
+  expect(summary.unlockedCount).toBe(40);
+  expect(summary.totalCount).toBe(40);
   expect(summary.platinumUnlocked).toBe(true);
   expect(summary.byTier.platinum).toBe(1);
 });
@@ -192,7 +228,7 @@ test('Trophy storage persists cleanly and backs up corrupted payloads without th
 
   const saved={
     version:1 as const,
-    unlocked:{'first-blood':{unlockedAt:'2026-11-28T18:10:00.000Z'}},
+    unlocked:{'first-blood':{unlockedAt:'2026-12-01T17:10:00.000Z'}},
   };
   expect(writeTrophyStore(storage,saved)).toBeNull();
   const reloaded=readTrophyStore(storage);

@@ -1,0 +1,312 @@
+/* FrameUI v3 · Daily Challenge (#view-daily) & Interactive 90-Second Academy Tutorial.
+   Pure 1997 FF7 OG royal-blue silver-beveled windows + Mako-gold pulsing coach targets (zero data:image/ URIs). */
+
+/* ------------------------------------------------------------------ */
+/* 1. Daily Challenge Lobby & Stage                                    */
+/* ------------------------------------------------------------------ */
+.daily-lobby {
+  max-width: 72rem;
+  margin: auto;
+  display: grid;
+  gap: 14px;
+}
+
+.daily-lobby-head {
+  display: grid;
+  gap: 6px;
+}
+
+.daily-stats-pill {
+  justify-self: start;
+  border-color: rgba(248, 220, 130, .78);
+  color: #fff3c0;
+}
+
+.daily-cleared-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--teal, #4ef2d2);
+  border-radius: 3px;
+  background: linear-gradient(125deg, rgba(10, 88, 92, .68), rgba(8, 24, 76, .78) 68%);
+  box-shadow: inset 0 0 0 1px #032a2c, 0 0 14px rgba(78, 242, 210, .24);
+  color: #e4fff8;
+}
+
+.daily-banner {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.35fr);
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid #2c3d74;
+  border-radius: 3px;
+  background:
+    radial-gradient(ellipse 75% 45% at 50% 0%, rgba(248, 220, 130, .14), transparent 72%),
+    var(--qbc-well, linear-gradient(180deg, #060f34 0%, #040a24 100%));
+  box-shadow: var(--qbc-well-shadow);
+}
+
+.daily-opponent-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.daily-opponent-meta {
+  display: grid;
+  gap: 4px;
+}
+.daily-opponent-name {
+  font: 700 1.05rem/1.25 var(--qbc-display, var(--qbc-sans));
+  color: #fff4c6;
+  text-shadow: 1px 1px 0 #03071b;
+}
+.daily-targets {
+  margin: 4px 0 0;
+  font-size: .8rem;
+  color: #a4f6e6;
+}
+
+.daily-mutators {
+  display: grid;
+  gap: 8px;
+}
+
+.daily-mutator-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(154, 178, 232, .65);
+  border-radius: 3px;
+  background: linear-gradient(155deg, rgba(22, 54, 148, .9) 0%, rgba(11, 27, 84, .94) 60%, rgba(6, 15, 48, .98) 100%);
+  box-shadow: var(--qbc-bevel-thin);
+}
+.daily-mutator-name {
+  font-size: .88rem;
+  color: #f8dc82;
+}
+.daily-mutator-desc {
+  margin: 0;
+  font-size: .8rem;
+  line-height: 1.38;
+  color: #d2def7;
+}
+
+.daily-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #2c3d74;
+  border-radius: 3px;
+  background: var(--qbc-well, linear-gradient(180deg, #060f34 0%, #040a24 100%));
+}
+
+.daily-hud-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid rgba(142, 168, 224, .45);
+  border-radius: 3px;
+  background: rgba(6, 16, 52, .85);
+  font-size: .82rem;
+}
+.daily-hud-chip {
+  padding: 2px 8px;
+  border: 1px solid rgba(248, 220, 130, .62);
+  border-radius: 2px;
+  background: rgba(16, 36, 98, .85);
+  color: #fff2b8;
+  font-weight: 700;
+}
+
+.daily-medal-banner {
+  margin: 6px 0;
+  font: 700 1rem/1.3 var(--qbc-display, var(--qbc-sans));
+  color: #fff3c0;
+}
+
+.daily-share-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(78, 242, 210, .62);
+  border-radius: 3px;
+  background: rgba(4, 14, 44, .92);
+}
+.daily-share-text {
+  font-family: var(--qbc-mono, monospace);
+  font-size: .8rem;
+  color: #cffcf2;
+  word-break: break-word;
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Home Academy Callout & Interactive 3-Lesson Tutorial Stage       */
+/* ------------------------------------------------------------------ */
+.tutorial-callout {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--qbc-steel, #526696);
+  border-radius: 3px;
+  background: linear-gradient(150deg, rgba(18, 52, 140, .94) 0%, rgba(9, 24, 74, .96) 62%, rgba(5, 13, 44, .98) 100%);
+  box-shadow: var(--qbc-bevel-thin), 0 4px 12px rgba(2, 5, 20, .48);
+}
+.tutorial-callout[data-graduated="false"] {
+  border: 1px solid var(--teal, #4ef2d2);
+  box-shadow: var(--qbc-bevel-thin), 0 0 16px rgba(78, 242, 210, .24);
+}
+.tutorial-callout-info { display: grid; gap: 3px; }
+.tutorial-callout-title { color: #fff4c6; font-size: .92rem; }
+.tutorial-callout-desc { margin: 0; font-size: .8rem; }
+
+.tutorial-guide-launcher {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid rgba(78, 242, 210, .68);
+  border-radius: 3px;
+  background: linear-gradient(155deg, rgba(16, 56, 128, .92), rgba(7, 20, 62, .96));
+}
+.tutorial-guide-launcher p { margin: 0; font-size: .82rem; }
+
+.tutorial-stage {
+  display: grid;
+  gap: 12px;
+  min-width: min(720px, 86vw);
+}
+
+.tutorial-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tutorial-coach {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 2px solid #dfe8fa;
+  border-radius: 3px;
+  background: linear-gradient(160deg, #1b44b2 0%, #0e2678 58%, #071448 100%);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .38), 0 6px 16px rgba(2, 5, 20, .58);
+  color: #f6f8ff;
+  text-shadow: 1px 1px 0 #03071b;
+}
+.tutorial-coach--warn {
+  border-color: #f8dc82;
+}
+.tutorial-coach--clear {
+  border-color: #4ef2d2;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .42), 0 0 18px rgba(78, 242, 210, .34);
+}
+.tutorial-coach-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.tutorial-coach-title { color: #fff4c6; font-size: .95rem; }
+.tutorial-step-pill {
+  padding: 2px 8px;
+  border: 1px solid rgba(196, 214, 248, .6);
+  border-radius: 2px;
+  background: rgba(4, 10, 34, .82);
+  font-size: .74rem;
+  font-weight: 700;
+}
+.tutorial-coach-prompt { margin: 0; font-size: .9rem; line-height: 1.42; }
+.tutorial-coach-why { margin: 0; font-size: .82rem; color: #a4f6e6; line-height: 1.38; }
+.tutorial-graduated-banner {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  border: 1px solid #f8dc82;
+  border-radius: 2px;
+  background: rgba(248, 220, 130, .14);
+  color: #fff3c0;
+  font-weight: 700;
+  font-size: .84rem;
+}
+
+.tutorial-score-strip {
+  text-align: center;
+  font-size: .88rem;
+  color: #fff3c0;
+}
+
+.tutorial-table {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #3c528c;
+  border-radius: 3px;
+  background: var(--qbc-well, linear-gradient(180deg, #060f34 0%, #040a24 100%));
+}
+
+.tutorial-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(64px, 1fr));
+  gap: 6px;
+}
+
+.tutorial-tile {
+  aspect-ratio: .76;
+  min-height: 76px;
+  position: relative;
+}
+
+.tutorial-hand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Pulsing Mako-Gold Target Highlight */
+[data-tutorial-target="true"] {
+  outline: 2px solid #f8dc82;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px rgba(78, 242, 210, .6), 0 0 18px rgba(248, 220, 130, .72);
+  animation: tutorialPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes tutorialPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(78, 242, 210, .55), 0 0 12px rgba(248, 220, 130, .58);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(78, 242, 210, .82), 0 0 24px rgba(248, 220, 130, .92);
+  }
+}
+
+:root[data-reduce-motion="true"] [data-tutorial-target="true"] {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-tutorial-target="true"] { animation: none; }
+}
+
+@media (max-width: 720px) {
+  .daily-banner { grid-template-columns: 1fr; }
+}

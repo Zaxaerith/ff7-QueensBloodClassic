@@ -1,76 +1,286 @@
 /* Appearance assets are keyed by the catalog's visualId, separately per category. */
+
+/* === Card Backs === */
 [data-honor-card-back="shinra-inspired"] {
   --honor-back-art:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='none' stroke='%23cb5d56' stroke-width='3' d='m32 5 24 14v26L32 59 8 45V19zM17 32l15-15 15 15-15 15z'/%3E%3Cpath fill='%23df9a7c' d='m26 32 6-6 6 6-6 6z'/%3E%3C/svg%3E") center / 54% auto no-repeat,
     repeating-linear-gradient(45deg, #cfb0a21a 0 1px, transparent 1px 4px),
     linear-gradient(145deg, #403b43, #181a22 58%, #29222a);
   --honor-back-edge: #bc7770;
+  --honor-back-rim: #90504c;
 }
-#app[data-honor-card-back="shinra-inspired"] :is(#view-game, #view-gold-saucer, #view-tournament, #view-crawl, #view-carnival, #view-replay) :is(.frame-card-back, .match-card-back):not(:has(.qb-card)),
-.honor-swatch[data-honor-card-back="shinra-inspired"] {
+[data-honor-card-back="midgar"] {
+  --honor-back-art:
+    radial-gradient(circle at 50% 50%, #85aa9a55 0 14%, #121d20 15% 24%, #41605b66 25% 34%, transparent 36%),
+    repeating-conic-gradient(from -22.5deg at 50% 50%, #59766d38 0deg 14deg, transparent 14deg 45deg),
+    repeating-linear-gradient(135deg, #85aa9a14 0 2px, transparent 2px 7px),
+    linear-gradient(155deg, #24373a, #111e22 55%, #19292c);
+  --honor-back-edge: #85aa9a;
+  --honor-back-rim: #3e6059;
+}
+[data-honor-card-back="junon"] {
+  --honor-back-art:
+    radial-gradient(circle at 50% 42%, #c7a67144 0 18%, transparent 20%),
+    linear-gradient(135deg, transparent 43%, #b6956a52 44% 48%, transparent 49%),
+    linear-gradient(225deg, transparent 43%, #b6956a52 44% 48%, transparent 49%),
+    repeating-linear-gradient(0deg, #7e9dad18 0 2px, transparent 2px 8px),
+    linear-gradient(160deg, #263c59, #0d1728 60%, #192942);
+  --honor-back-edge: #c7a671;
+  --honor-back-rim: #516478;
+}
+[data-honor-card-back="gold-saucer"] {
+  --honor-back-art:
+    radial-gradient(circle at 50% 48%, #ffe4a170 0 11%, #efbc6944 12% 24%, transparent 26%),
+    repeating-conic-gradient(from 0deg at 50% 48%, #e1b87924 0deg 15deg, transparent 15deg 30deg),
+    linear-gradient(150deg, #4b2b59, #171733 56%, #362044);
+  --honor-back-edge: #ecca86;
+  --honor-back-rim: #996c42;
+}
+[data-honor-card-back="cetra"] {
+  --honor-back-art:
+    radial-gradient(circle at 50% 48%, #c4fff270 0 12%, #4ef2d248 13% 26%, transparent 28%),
+    linear-gradient(45deg, transparent 44%, #7df7e244 45% 49%, transparent 50%),
+    linear-gradient(-45deg, transparent 44%, #7df7e244 45% 49%, transparent 50%),
+    repeating-linear-gradient(135deg, #4ef2d214 0 2px, transparent 2px 7px),
+    linear-gradient(155deg, #164b4c, #0a2232 56%, #123640);
+  --honor-back-edge: #86f7e0;
+  --honor-back-rim: #2f8b7d;
+}
+[data-honor-card-back="daily-champion"] {
+  --honor-back-art:
+    radial-gradient(circle at 50% 46%, #fff5c088 0 13%, #f8dc824c 14% 28%, transparent 30%),
+    repeating-conic-gradient(from -10deg at 50% 46%, #f8dc8228 0deg 12deg, transparent 12deg 30deg),
+    linear-gradient(155deg, #5d4316, #1b1734 58%, #3c2912);
+  --honor-back-edge: #fae295;
+  --honor-back-rim: #a6782a;
+}
+
+#app:is([data-honor-card-back="shinra-inspired"], [data-honor-card-back="midgar"], [data-honor-card-back="junon"], [data-honor-card-back="gold-saucer"], [data-honor-card-back="cetra"], [data-honor-card-back="daily-champion"]) :is(#view-game, #view-gold-saucer, #view-tournament, #view-crawl, #view-daily, #view-carnival, #view-replay) :is(.frame-card-back, .match-card-back):not(:has(.qb-card)),
+.honor-swatch:is([data-honor-card-back="shinra-inspired"], [data-honor-card-back="midgar"], [data-honor-card-back="junon"], [data-honor-card-back="gold-saucer"], [data-honor-card-back="cetra"], [data-honor-card-back="daily-champion"]) {
   background: var(--honor-back-art);
   border-color: var(--honor-back-edge);
-  box-shadow: inset 0 0 0 2px #17151b, inset 0 0 0 3px #90504c, 2px 4px 7px #080a13ba;
+  box-shadow: inset 0 0 0 2px #17151b, inset 0 0 0 3px var(--honor-back-rim), 2px 4px 7px #080a13ba;
 }
-:root[data-honor-png-card-back] [data-honor-card-back="shinra-inspired"] {
-  --honor-back-art: var(--honor-png-card-back) center / 100% 100% no-repeat #232527;
+
+:root[data-honor-png-card-back-shinra-inspired] [data-honor-card-back="shinra-inspired"] {
+  --honor-back-art: var(--honor-png-card-back-shinra-inspired) center / 100% 100% no-repeat #232527;
   --honor-back-edge: #767772;
 }
-:root[data-honor-png-card-back] #app[data-honor-card-back="shinra-inspired"] :is(#view-game, #view-gold-saucer, #view-tournament, #view-crawl, #view-carnival, #view-replay) :is(.frame-card-back, .match-card-back):not(:has(.qb-card)),
-:root[data-honor-png-card-back] .honor-swatch[data-honor-card-back="shinra-inspired"] {
+:root[data-honor-png-card-back-midgar] [data-honor-card-back="midgar"] {
+  --honor-back-art: var(--honor-png-card-back-midgar) center / 100% 100% no-repeat #111e22;
+  --honor-back-edge: #59766d;
+}
+:root[data-honor-png-card-back-junon] [data-honor-card-back="junon"] {
+  --honor-back-art: var(--honor-png-card-back-junon) center / 100% 100% no-repeat #0d1728;
+  --honor-back-edge: #b6956a;
+}
+:root[data-honor-png-card-back-gold-saucer] [data-honor-card-back="gold-saucer"] {
+  --honor-back-art: var(--honor-png-card-back-gold-saucer) center / 100% 100% no-repeat #101934;
+  --honor-back-edge: #ecca86;
+}
+
+:root[data-honor-png-card-back-shinra-inspired] #app[data-honor-card-back="shinra-inspired"] :is(#view-game, #view-gold-saucer, #view-tournament, #view-crawl, #view-carnival, #view-replay) :is(.frame-card-back, .match-card-back):not(:has(.qb-card)),
+:root[data-honor-png-card-back-shinra-inspired] .honor-swatch[data-honor-card-back="shinra-inspired"],
+:root[data-honor-png-card-back-midgar] #app[data-honor-card-back="midgar"] :is(#view-game, #view-gold-saucer, #view-tournament, #view-crawl, #view-carnival, #view-replay) :is(.frame-card-back, .match-card-back):not(:has(.qb-card)),
+:root[data-honor-png-card-back-midgar] .honor-swatch[data-honor-card-back="midgar"],
+:root[data-honor-png-card-back-junon] #app[data-honor-card-back="junon"] :is(#view-game, #view-gold-saucer, #view-tournament, #view-crawl, #view-carnival, #view-replay) :is(.frame-card-back, .match-card-back):not(:has(.qb-card)),
+:root[data-honor-png-card-back-junon] .honor-swatch[data-honor-card-back="junon"],
+:root[data-honor-png-card-back-gold-saucer] #app[data-honor-card-back="gold-saucer"] :is(#view-game, #view-gold-saucer, #view-tournament, #view-crawl, #view-carnival, #view-replay) :is(.frame-card-back, .match-card-back):not(:has(.qb-card)),
+:root[data-honor-png-card-back-gold-saucer] .honor-swatch[data-honor-card-back="gold-saucer"] {
   image-rendering: pixelated;
   box-shadow: 2px 4px 7px #080a13ba;
 }
 
+/* === Tables === */
 [data-honor-table="mako"] {
-  --honor-mako-scene: radial-gradient(ellipse at 50% 22%, #153d39, #0b1e20 58%, #050f13);
-  --honor-mako-felt: linear-gradient(155deg, #224a42, #123230 48%, #0a2527);
-  --honor-mako-tile: #234740;
-  --honor-mako-tile-alt: #2e5247;
+  --honor-table-scene: radial-gradient(ellipse at 50% 22%, #153d39, #0b1e20 58%, #050f13);
+  --honor-table-felt: linear-gradient(155deg, #224a42, #123230 48%, #0a2527);
+  --honor-table-bezel: linear-gradient(135deg, #9bb5a6, #30574e 50%, #72968a);
+  --honor-table-tile: #234740;
+  --honor-table-tile-alt: #2e5247;
+  --honor-table-tile-bottom: #132f30;
+  --honor-table-tile-rim: #a1d9be48;
 }
-:root[data-honor-png-table] [data-honor-table="mako"] {
-  --honor-mako-scene: var(--honor-png-table) center / 100% 100% no-repeat #0c1c1d;
-  --honor-mako-felt: #1c2b29;
-  --honor-mako-tile: #244039;
-  --honor-mako-tile-alt: #29443c;
+[data-honor-table="gold-saucer"] {
+  --honor-table-scene: radial-gradient(ellipse at 50% 18%, #472a5d, #1c1836 58%, #0d0d1d);
+  --honor-table-felt: linear-gradient(155deg, #322449, #1f1a38 52%, #15142b);
+  --honor-table-bezel: linear-gradient(135deg, #f3ce88, #785432 50%, #cf9a5a);
+  --honor-table-tile: #2c2448;
+  --honor-table-tile-alt: #382c58;
+  --honor-table-tile-bottom: #171429;
+  --honor-table-tile-rim: #f0c97e48;
 }
-#app[data-honor-table="mako"] :is(#view-game, #view-replay).view .battle-window[data-background="hybrid"]:not([data-honor-table-preview]),
-#app[data-honor-table="mako"] .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) {
-  background: var(--honor-mako-scene);
-  --honor-play-felt: var(--honor-mako-felt);
-  --honor-play-tile: var(--honor-mako-tile);
-  --honor-play-tile-alt: var(--honor-mako-tile-alt);
+[data-honor-table="cosmo-canyon"] {
+  --honor-table-scene: radial-gradient(ellipse at 50% 22%, #4e322f, #261d24 58%, #130f15);
+  --honor-table-felt: linear-gradient(155deg, #432e2e, #2b2025 50%, #1d161b);
+  --honor-table-bezel: linear-gradient(135deg, #d7ae78, #674736 50%, #ae8155);
+  --honor-table-tile: #453133;
+  --honor-table-tile-alt: #543b39;
+  --honor-table-tile-bottom: #261a1d;
+  --honor-table-tile-rim: #e4ba8248;
 }
-#app[data-honor-table="mako"] :is(#view-game, #view-replay) .battle-window[data-background="hybrid"]:not([data-honor-table-preview])::before {
-  background: var(--honor-play-felt) padding-box, linear-gradient(135deg, #9bb5a6, #30574e 50%, #72968a) border-box;
+[data-honor-table="lifestream"] {
+  --honor-table-scene: radial-gradient(ellipse at 50% 18%, #165e62, #092c3c 56%, #04111e);
+  --honor-table-felt: linear-gradient(150deg, #12585c, #0a3646 50%, #072034);
+  --honor-table-bezel: linear-gradient(135deg, #98fce8, #28858a 50%, #6ce4d8);
+  --honor-table-tile: #144d56;
+  --honor-table-tile-alt: #1b5d66;
+  --honor-table-tile-bottom: #082936;
+  --honor-table-tile-rim: #98fce858;
 }
-#app[data-honor-table="mako"] .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) .frame-table::before {
+
+:root[data-honor-png-table-mako] [data-honor-table="mako"] {
+  --honor-table-scene: var(--honor-png-table-mako) center / 100% 100% no-repeat #0c1c1d;
+  --honor-table-felt: #1c2b29;
+  --honor-table-tile: #244039;
+  --honor-table-tile-alt: #29443c;
+}
+:root[data-honor-png-table-gold-saucer] [data-honor-table="gold-saucer"] {
+  --honor-table-scene: var(--honor-png-table-gold-saucer) center / 100% 100% no-repeat #171b31;
+  --honor-table-felt: #1a2034;
+  --honor-table-tile: #2c2448;
+  --honor-table-tile-alt: #352a54;
+}
+:root[data-honor-png-table-cosmo-canyon] [data-honor-table="cosmo-canyon"] {
+  --honor-table-scene: var(--honor-png-table-cosmo-canyon) center / 100% 100% no-repeat #221f2b;
+  --honor-table-felt: #2b2229;
+  --honor-table-tile: #443135;
+  --honor-table-tile-alt: #50393b;
+}
+
+#app:is([data-honor-table="mako"], [data-honor-table="gold-saucer"], [data-honor-table="cosmo-canyon"], [data-honor-table="lifestream"]) :is(#view-game, #view-replay).view .battle-window[data-background="hybrid"]:not([data-honor-table-preview]),
+#app:is([data-honor-table="mako"], [data-honor-table="gold-saucer"], [data-honor-table="cosmo-canyon"], [data-honor-table="lifestream"]) .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) {
+  background: var(--honor-table-scene);
+  --honor-play-felt: var(--honor-table-felt);
+  --honor-play-tile: var(--honor-table-tile);
+  --honor-play-tile-alt: var(--honor-table-tile-alt);
+}
+#app:is([data-honor-table="mako"], [data-honor-table="gold-saucer"], [data-honor-table="cosmo-canyon"], [data-honor-table="lifestream"]) :is(#view-game, #view-replay) .battle-window[data-background="hybrid"]:not([data-honor-table-preview])::before {
+  background: var(--honor-play-felt) padding-box, var(--honor-table-bezel) border-box;
+}
+#app:is([data-honor-table="mako"], [data-honor-table="gold-saucer"], [data-honor-table="cosmo-canyon"], [data-honor-table="lifestream"]) .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) .frame-table::before {
   background: var(--honor-play-felt);
 }
-#app[data-honor-table="mako"] .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) .frame-table .tile:not(.pawn-0, .pawn-1, .owner-0, .owner-1, .preview-pawn) {
+#app:is([data-honor-table="mako"], [data-honor-table="gold-saucer"], [data-honor-table="cosmo-canyon"], [data-honor-table="lifestream"]) .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) .frame-table .tile:not(.pawn-0, .pawn-1, .owner-0, .owner-1, .preview-pawn) {
   --slate-top: var(--honor-play-tile);
-  --slate-bottom: #132f30;
-  --slate-rim: #a1d9be48;
+  --slate-bottom: var(--honor-table-tile-bottom);
+  --slate-rim: var(--honor-table-tile-rim);
 }
-#app[data-honor-table="mako"] .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) .frame-table .tile:nth-child(odd):not(.pawn-0, .pawn-1, .owner-0, .owner-1, .preview-pawn) {
+#app:is([data-honor-table="mako"], [data-honor-table="gold-saucer"], [data-honor-table="cosmo-canyon"], [data-honor-table="lifestream"]) .view :is(.battle-window[data-background="hybrid"]:not([data-honor-table-preview], .tourney-stage), .carnival-stage) .frame-table .tile:nth-child(odd):not(.pawn-0, .pawn-1, .owner-0, .owner-1, .preview-pawn) {
   --slate-top: var(--honor-play-tile-alt);
 }
 
+/* === Frames === */
 [data-honor-frame="shadowblood"] {
   --honor-frame-edge: #af605e;
   --honor-frame-shadow: inset 0 1px #e9aa9b80, inset 0 0 0 3px #3c2029,
     inset 0 -5px #190f17, 0 3px #1c1017, 0 9px 14px #07060bc7;
 }
-#app[data-honor-frame="shadowblood"] .view .frame-table::before {
+[data-honor-frame="northern-crater"] {
+  --honor-frame-edge: #73abac;
+  --honor-frame-shadow: inset 0 1px #d0f0eb99, inset 0 0 0 3px #233344,
+    inset 0 -5px #111824, 0 3px #142230, 0 9px 14px #060b12c7;
+}
+[data-honor-frame="platinum"] {
+  --honor-frame-edge: #e4eaf3;
+  --honor-frame-shadow: inset 0 1px #ffffffcc, inset 0 0 0 2px #7e8da3,
+    inset 0 0 0 4px #2b384d, inset 0 -5px #1d2636, 0 0 0 1px #f8dc8266, 0 9px 14px #070a14c7;
+}
+
+#app:is([data-honor-frame="shadowblood"], [data-honor-frame="northern-crater"], [data-honor-frame="platinum"]) .view .frame-table::before {
   border-color: var(--honor-frame-edge);
   box-shadow: var(--honor-frame-shadow);
 }
-:root[data-honor-png-frame] #app[data-honor-frame="shadowblood"] .view .frame-table::before {
+:root[data-honor-png-frame-shadowblood] #app[data-honor-frame="shadowblood"] .view .frame-table::before {
   border-color: #92744d;
-  border-image: var(--honor-png-frame) 24 / clamp(12px, 1.7cqi, 22px) / 0 stretch;
+  border-image: var(--honor-png-frame-shadowblood) 24 / clamp(12px, 1.7cqi, 22px) / 0 stretch;
   box-shadow: 0 3px #211219, 0 7px 12px #09070bba;
   image-rendering: pixelated;
 }
+:root[data-honor-png-frame-northern-crater] #app[data-honor-frame="northern-crater"] .view .frame-table::before {
+  border-color: #73abac;
+  border-image: var(--honor-png-frame-northern-crater) 24 / clamp(12px, 1.7cqi, 22px) / 0 stretch;
+  box-shadow: 0 3px #142230, 0 7px 12px #060b12ba;
+  image-rendering: pixelated;
+}
+:root[data-honor-png-frame-platinum] #app[data-honor-frame="platinum"] .view .frame-table::before {
+  border-color: #cdd7e6;
+  border-image: var(--honor-png-frame-platinum) 24 / clamp(12px, 1.7cqi, 22px) / 0 stretch;
+  box-shadow: 0 3px #1d2636, 0 7px 12px #070a14ba;
+  image-rendering: pixelated;
+}
+
+/* === Emblems === */
+[data-honor-emblem="shinra-champion"] {
+  --honor-emblem-bg: linear-gradient(145deg, #743c38, #29363c 62%, #192126);
+  --honor-emblem-edge: #c28769;
+  --honor-emblem-ink: #f1cda2;
+  --honor-emblem-glow: inset 0 0 0 2px #151c20, 0 0 0 1px #c2876966;
+}
+[data-honor-emblem="shadowblood"] {
+  --honor-emblem-bg: linear-gradient(145deg, #6b2434, #22131d 64%, #150b13);
+  --honor-emblem-edge: #be995d;
+  --honor-emblem-ink: #ffcf97;
+  --honor-emblem-glow: inset 0 0 0 2px #3c1b2e, 0 0 8px #b4515366;
+}
+[data-honor-emblem="platinum"] {
+  --honor-emblem-bg: linear-gradient(145deg, #5d6f8b, #26385c 60%, #1a263f);
+  --honor-emblem-edge: #e8edf3;
+  --honor-emblem-ink: #ffffff;
+  --honor-emblem-glow: inset 0 0 0 2px #9eabbf, 0 0 9px #dbe7ff66;
+}
+
+#app:is([data-honor-emblem="shinra-champion"], [data-honor-emblem="shadowblood"], [data-honor-emblem="platinum"]) #trophyBadge,
+#trophyBadge:is([data-honor-emblem="shinra-champion"], [data-honor-emblem="shadowblood"], [data-honor-emblem="platinum"]),
+.honor-swatch[data-honor-sample="emblem"]:is([data-honor-emblem="shinra-champion"], [data-honor-emblem="shadowblood"], [data-honor-emblem="platinum"]) {
+  background: var(--honor-emblem-bg);
+  border-color: var(--honor-emblem-edge);
+  color: var(--honor-emblem-ink);
+  box-shadow: var(--honor-emblem-glow);
+}
+
+#app:is([data-honor-emblem="shinra-champion"], [data-honor-emblem="shadowblood"], [data-honor-emblem="platinum"]) .frame-side--player,
+.frame-side--player:is([data-honor-emblem="shinra-champion"], [data-honor-emblem="shadowblood"], [data-honor-emblem="platinum"]) {
+  background: var(--honor-emblem-bg);
+  border-color: var(--honor-emblem-edge);
+  box-shadow: var(--honor-emblem-glow);
+}
+#app:is([data-honor-emblem="shinra-champion"], [data-honor-emblem="shadowblood"], [data-honor-emblem="platinum"]) .frame-side--player .player-label,
+.frame-side--player:is([data-honor-emblem="shinra-champion"], [data-honor-emblem="shadowblood"], [data-honor-emblem="platinum"]) .player-label {
+  color: var(--honor-emblem-ink);
+}
+#app[data-honor-emblem="shinra-champion"] .frame-side--player .player-label::before,
+.frame-side--player[data-honor-emblem="shinra-champion"] .player-label::before {
+  content: "★ ";
+  color: #f8dc82;
+}
+#app[data-honor-emblem="shadowblood"] .frame-side--player .player-label::before,
+.frame-side--player[data-honor-emblem="shadowblood"] .player-label::before {
+  content: "♛ ";
+  color: #ff9eb4;
+}
+#app[data-honor-emblem="platinum"] .frame-side--player .player-label::before,
+.frame-side--player[data-honor-emblem="platinum"] .player-label::before {
+  content: "✦ ";
+  color: #9bf7ff;
+}
+
+:root[data-honor-png-emblem-shinra-champion] .honor-swatch[data-honor-sample="emblem"][data-honor-emblem="shinra-champion"] {
+  background: var(--honor-png-emblem-shinra-champion) center / 84% 84% no-repeat #1a2126;
+  color: transparent;
+  image-rendering: pixelated;
+}
+:root[data-honor-png-emblem-shadowblood] .honor-swatch[data-honor-sample="emblem"][data-honor-emblem="shadowblood"] {
+  background: var(--honor-png-emblem-shadowblood) center / 84% 84% no-repeat #1d111a;
+  color: transparent;
+  image-rendering: pixelated;
+}
+:root[data-honor-png-emblem-platinum] .honor-swatch[data-honor-sample="emblem"][data-honor-emblem="platinum"] {
+  background: var(--honor-png-emblem-platinum) center / 84% 84% no-repeat #1b2842;
+  color: transparent;
+  image-rendering: pixelated;
+}
+
 #app[data-honor-preview]::after {
   content: attr(data-honor-preview);
   position: fixed;
@@ -141,20 +351,38 @@
   gap: 2px;
   padding: 4px;
   border: 1px solid var(--honor-frame-edge, #9eb3e2);
-  background: var(--honor-mako-felt, #192746);
+  background: var(--honor-table-felt, #192746);
   box-shadow: var(--honor-frame-shadow, inset 0 0 0 2px #364a71);
 }
-.honor-swatch > i { background: var(--honor-mako-tile, #2a406f); }
-.honor-swatch > i:nth-child(odd) { background: var(--honor-mako-tile-alt, #344c7d); }
-:root[data-honor-png-table] .honor-swatch[data-honor-table="mako"] {
-  background: var(--honor-mako-scene);
+.honor-swatch > i { background: var(--honor-table-tile, #2a406f); }
+.honor-swatch > i:nth-child(odd) { background: var(--honor-table-tile-alt, #344c7d); }
+:root[data-honor-png-table-mako] .honor-swatch[data-honor-table="mako"],
+:root[data-honor-png-table-gold-saucer] .honor-swatch[data-honor-table="gold-saucer"],
+:root[data-honor-png-table-cosmo-canyon] .honor-swatch[data-honor-table="cosmo-canyon"] {
+  background: var(--honor-table-scene);
   image-rendering: pixelated;
 }
-:root[data-honor-png-table] .honor-swatch[data-honor-table="mako"] > i { visibility: hidden; }
-:root[data-honor-png-frame] .honor-swatch[data-honor-frame="shadowblood"] {
+:root[data-honor-png-table-mako] .honor-swatch[data-honor-table="mako"] > i,
+:root[data-honor-png-table-gold-saucer] .honor-swatch[data-honor-table="gold-saucer"] > i,
+:root[data-honor-png-table-cosmo-canyon] .honor-swatch[data-honor-table="cosmo-canyon"] > i {
+  visibility: hidden;
+}
+:root[data-honor-png-frame-shadowblood] .honor-swatch[data-honor-frame="shadowblood"] {
   border-color: #92744d;
-  border-image: var(--honor-png-frame) 24 / clamp(4px, .85cqi, 9px) / 0 stretch;
+  border-image: var(--honor-png-frame-shadowblood) 24 / clamp(4px, .85cqi, 9px) / 0 stretch;
   box-shadow: 0 3px #211219, 0 7px 12px #09070bba;
+  image-rendering: pixelated;
+}
+:root[data-honor-png-frame-northern-crater] .honor-swatch[data-honor-frame="northern-crater"] {
+  border-color: #73abac;
+  border-image: var(--honor-png-frame-northern-crater) 24 / clamp(4px, .85cqi, 9px) / 0 stretch;
+  box-shadow: 0 3px #142230, 0 7px 12px #060b12ba;
+  image-rendering: pixelated;
+}
+:root[data-honor-png-frame-platinum] .honor-swatch[data-honor-frame="platinum"] {
+  border-color: #cdd7e6;
+  border-image: var(--honor-png-frame-platinum) 24 / clamp(4px, .85cqi, 9px) / 0 stretch;
+  box-shadow: 0 3px #1d2636, 0 7px 12px #070a14ba;
   image-rendering: pixelated;
 }
 .honor-swatch[data-honor-sample="emblem"] {

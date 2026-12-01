@@ -422,19 +422,19 @@ describe('Task E2: Blood Crawl Roguelike UI & 30-Trophy Showcase', () => {
     // Silent boot sync retroactively unlocks First Blood + Kalm Clean Sweep without toast spam
     const bootUnlocked = trophies.sync({silent: true});
     expect(bootUnlocked.map(x => x.id).sort()).toEqual(['first-blood', 'kalm-sweep']);
-    expect(badge.textContent).toBe('🏆 2/30');
+    expect(badge.textContent).toBe('🏆 2/40');
     expect(doc.getElementById('trophyToastStack')).toBeNull();
     expect(playSfx).not.toHaveBeenCalled();
 
-    // Open Trophy Hall dialog in English -> 30 plaques, filterable by category
+    // Open Trophy Hall dialog in English -> 40 plaques, filterable by category
     badge.click();
     const hall = doc.getElementById('dialogContent')!.querySelector('#trophyHall')!;
-    expect(hall.querySelectorAll('.trophy-plaque')).toHaveLength(30);
+    expect(hall.querySelectorAll('.trophy-plaque')).toHaveLength(40);
     expect(hall.querySelector('[data-trophy-id="kalm-sweep"]')!.dataset.unlocked).toBe('true');
     expect(hall.querySelector('[data-trophy-id="kalm-sweep"]')!.textContent).toContain('Kalm Clean Sweep');
 
     hall.querySelector('[data-trophy-filter="tactics"]')!.click();
-    expect(hall.querySelectorAll('.trophy-plaque')).toHaveLength(7);
+    expect(hall.querySelectorAll('.trophy-plaque')).toHaveLength(10);
 
     // Switch locale to zh-CN and reopen Trophy Hall -> localized titles
     setActiveLocale('zh-CN');
@@ -443,10 +443,10 @@ describe('Task E2: Blood Crawl Roguelike UI & 30-Trophy Showcase', () => {
     hallZh.querySelector('[data-trophy-filter="all"]')!.click();
     expect(hallZh.querySelector('[data-trophy-id="kalm-sweep"]')!.textContent).toContain('卡姆制霸');
 
-    // Unlock Workshop Architect trophy live -> counter increments to 3/30 & floating toast pops
+    // Unlock Workshop Architect trophy live -> counter increments to 3/40 & floating toast pops
     const wsUnlocked = trophies.sync({customPuzzleVerified: true});
     expect(wsUnlocked.map(x => x.id)).toEqual(['workshop-architect']);
-    expect(badge.textContent).toBe('🏆 3/30');
+    expect(badge.textContent).toBe('🏆 3/40');
     expect(playSfx).toHaveBeenCalledWith('fanfareLite', {skipIfVictoryTrack: true});
     const toasts = doc.getElementById('trophyToastStack')!.querySelectorAll('.trophy-toast');
     expect(toasts.length).toBeGreaterThanOrEqual(1);
@@ -463,7 +463,7 @@ describe('Task E2: Blood Crawl Roguelike UI & 30-Trophy Showcase', () => {
 
     const matchUnlocked = trophies.evaluateMatch(shutoutGame, {mode: 'standard', deck: starterDeck});
     expect(matchUnlocked.map(x => x.id).sort()).toEqual(['razor-thin', 'shutout']);
-    expect(badge.textContent).toBe('🏆 5/30');
+    expect(badge.textContent).toBe('🏆 5/40');
 
     // Persisted cleanly in qbclassic.trophies.v1
     expect(map.has(TROPHIES_STORAGE_KEY)).toBe(true);

@@ -1,9 +1,10 @@
-/* 30-Trophy Achievement Showcase (FF7 Classic Trophy Hall Dialog) & Non-Blocking Live Unlock Toast. */
+/* 40-Trophy Achievement Showcase (FF7 Classic Trophy Hall Dialog) & Non-Blocking Live Unlock Toast. */
 import {
   TROPHY_CATALOG, evaluateMatchTrophies, readTrophyStore, syncTrophiesFromState,
   trophySummary, writeTrophyStore,
   type MatchTrophyContext, type TrophyCategory, type TrophySpec, type TrophyStore, type TrophyTier,
 } from './achievements.js';
+import type {DailySummary} from './daily-challenge.js';
 import type {Game} from './engine.js';
 import {trophyText} from './i18n/achievements-i18n.js';
 import {honorLabel} from './i18n/honor-appearance-i18n.js';
@@ -20,6 +21,10 @@ export interface TrophyHooks {
   badge: HTMLElement;
   getProgress: () => PlayerProgress;
   getCrawlLedger?: () => CrawlLedger;
+  getTutorialGraduated?: () => boolean;
+  getDailySummary?: () => DailySummary;
+  getUnlockedAppearancesCount?: () => number;
+  getEquippedEmblem?: () => string;
   playSfx?: (cue: SfxCue, options?: {skipIfVictoryTrack?: boolean}) => void;
   openAppearance?: (back: () => void) => void;
 }
@@ -65,6 +70,7 @@ export function mountTrophies(hooks: TrophyHooks) {
   let store: TrophyStore = initialRead.data;
   let recoveryRaw: string | null = initialRead.corrupted ? initialRead.raw : null;
   let badgeHidden = false;
+  let equippedEmblem = hooks.getEquippedEmblem?.() ?? 'classic';
   let activeFilter: TrophyFilter = 'all';
   let toastStack: HTMLElement | null = null;
   const activeTimers = new Set<ReturnType<typeof setTimeout>>();
@@ -74,16 +80,31 @@ export function mountTrophies(hooks: TrophyHooks) {
     if (!err) recoveryRaw = null;
   }
 
+  function badgeCrest(emblem: string): string {
+    if (emblem === 'shinra-champion') return '★';
+    if (emblem === 'shadowblood') return '♛';
+    if (emblem === 'platinum') return '✦';
+    return '🏆';
+  }
+
   function updateBadge(hidden?: boolean) {
     if (hidden !== undefined) badgeHidden = hidden;
+    const emblem = hooks.getEquippedEmblem?.() ?? equippedEmblem;
+    equippedEmblem = emblem;
     const sum = trophySummary(store);
-    const label = `🏆 ${sum.unlockedCount}/${sum.totalCount}`;
+    const label = `${badgeCrest(emblem)} ${sum.unlockedCount}/${sum.totalCount}`;
     hooks.badge.textContent = label;
     hooks.badge.dataset.unlocked = String(sum.unlockedCount);
     hooks.badge.dataset.total = String(sum.totalCount);
     hooks.badge.dataset.platinum = String(sum.platinumUnlocked);
+    hooks.badge.dataset.honorEmblem = emblem;
     hooks.badge.setAttribute('aria-label', `${t('trophyHallTitle')} · ${sum.unlockedCount}/${sum.totalCount}`);
     hooks.badge.hidden = badgeHidden;
+  }
+
+  function setEmblem(visualId: string) {
+    equippedEmblem = visualId || 'classic';
+    updateBadge();
   }
 
   function ensureToastStack(): HTMLElement | null {
@@ -157,12 +178,23 @@ export function mountTrophies(hooks: TrophyHooks) {
     silent?: boolean;
     customPuzzleVerified?: boolean;
     crawlLedger?: CrawlLedger;
+    tutorialGraduated?: boolean;
+    dailySummary?: DailySummary;
+    unlockedAppearancesCount?: number;
+    crawlFlawless?: boolean;
   }): readonly TrophySpec[] {
     const ledger = options?.crawlLedger ?? hooks.getCrawlLedger?.();
+    const tutorialGraduated = options?.tutorialGraduated ?? hooks.getTutorialGraduated?.();
+    const daily = options?.dailySummary ?? hooks.getDailySummary?.();
+    const appearancesCount = options?.unlockedAppearancesCount ?? hooks.getUnlockedAppearancesCount?.();
     const result = syncTrophiesFromState(store, {
       progress: hooks.getProgress(),
       ...(ledger ? {crawlLedger: ledger} : {}),
       ...(options?.customPuzzleVerified !== undefined ? {customPuzzleVerified: options.customPuzzleVerified} : {}),
+      ...(tutorialGraduated !== undefined ? {tutorialGraduated} : {}),
+      ...(daily ? {dailySummary: daily} : {}),
+      ...(appearancesCount !== undefined ? {unlockedAppearancesCount: appearancesCount} : {}),
+      ...(options?.crawlFlawless !== undefined ? {crawlFlawless: options.crawlFlawless} : {}),
     });
     if (result.newlyUnlocked.length > 0) {
       store = result.store;
@@ -286,6 +318,7 @@ export function mountTrophies(hooks: TrophyHooks) {
     store: () => store,
     summary: () => trophySummary(store),
     updateBadge,
+    setEmblem,
     sync,
     evaluateMatch,
     openHall,

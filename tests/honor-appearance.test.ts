@@ -21,16 +21,16 @@ function fixture(trophies:TrophyStore=emptyTrophyStore()) {
   return {data,storage,progress,store:createHonorAppearanceStore(storage,()=>progress)};
 }
 
-test('catalog exposes 17 localized IDs with category-scoped visuals and the same four defaults',()=>{
+test('catalog exposes 20 localized IDs with category-scoped visuals and the same four defaults',()=>{
   const {store,storage}=fixture();
   const rows=store.list();
-  expect(rows).toHaveLength(17);
-  expect(new Set(rows.map(row=>row.appearance.id)).size).toBe(17);
-  expect(new Set(rows.map(({appearance})=>`${appearance.category}:${appearance.visualId}`)).size).toBe(17);
+  expect(rows).toHaveLength(20);
+  expect(new Set(rows.map(row=>row.appearance.id)).size).toBe(20);
+  expect(new Set(rows.map(({appearance})=>`${appearance.category}:${appearance.visualId}`)).size).toBe(20);
   expect(rows.filter(row=>row.unlocked).map(row=>row.appearance.id)).toEqual(Object.values(defaults));
   expect(rows.filter(row=>row.appearance.isDefault).map(row=>row.appearance.id)).toEqual(Object.values(defaults));
   expect(store.getEquipped()).toEqual(defaults);
-  expect(store.list('table').map(row=>row.appearance.visualId)).toEqual(['hybrid','mako','gold-saucer','cosmo-canyon']);
+  expect(store.list('table').map(row=>row.appearance.visualId)).toEqual(['hybrid','mako','gold-saucer','cosmo-canyon','lifestream']);
   expect(store.list('emblem')[0].appearance).toMatchObject({
     nameKey:'honorAppearance.classic-emblem.name',descriptionKey:'honorAppearance.classic-emblem.description',
   });
@@ -65,6 +65,7 @@ test('historical trophy and progress saves unlock existing equipment and new rew
   expect(store.getEquipped()).toEqual(existing);
   expect(store.list().filter(row=>!row.unlocked).map(row=>row.appearance.id)).toEqual([
     'cosmo-canyon-table','northern-crater-frame','platinum-frame','platinum-emblem',
+    'cetra-card-back','daily-champion-card-back','lifestream-table',
   ]);
   expect(data.get(PROGRESS_STORAGE_KEY)).toBe(progressRaw);
   expect(data.get(TROPHIES_STORAGE_KEY)).toBe(trophyRaw);

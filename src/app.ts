@@ -5,6 +5,7 @@ import {SHADOWBLOOD_QUEEN_ID,shadowbloodQueen} from './boss-challengers.js';
 import {computeCareerCollection,validateCareerDeck} from './career.js';
 import {challengers,findChallenger} from './challengers.js';
 import {replayMatch} from './engine.js';
+import {dailySummary,readDailyStore} from './daily-challenge.js';
 import {goldSaucerChallenges,survivalChallenges} from './gold-saucer-catalog.js';
 import {puzzleCatalog} from './puzzle-catalog.js';
 import {readCrawlStore} from './roguelike.js';
@@ -21,6 +22,8 @@ import {mountCarnival} from './ui-carnival.js';
 import {mountGoldSaucer} from './ui-gold-saucer.js';
 import {mountTournament} from './ui-tournament.js';
 import {mountRoguelike} from './ui-roguelike.js';
+import {mountDaily} from './ui-daily.js';
+import {mountTutorial} from './ui-tutorial.js';
 import {mountTrophies} from './ui-trophies.js';
 import {createHonorAppearanceStore, type HonorLoadout} from './honor-appearance.js';
 import {loadHonorAppearanceImages} from './honor-appearance-images.js';
@@ -37,8 +40,8 @@ import {$,element,button,options,initDialog,openDialog,closeDialog,notice,downlo
 import {startMatch,rulesLabel,type MatchSettings} from './match-flow.js';
 import {createAudioController} from './audio-controller.js';
 
-type Route='home'|'prepare'|'game'|'decks'|'collection'|'records'|'config'|'replay'|'carnival'|'gold-saucer'|'tournament'|'crawl';
-const routes:Route[]=['home','prepare','game','decks','collection','records','config','replay','carnival','gold-saucer','tournament','crawl'];
+type Route='home'|'prepare'|'game'|'decks'|'collection'|'records'|'config'|'replay'|'carnival'|'gold-saucer'|'tournament'|'crawl'|'daily';
+const routes:Route[]=['home','prepare','game','decks','collection','records','config','replay','carnival','gold-saucer','tournament','crawl','daily'];
 let route:Route='home',resolveVisual=getCardVisual,entries=libraryEntries(null),storage:StoragePort|null=null;
 let deckReturn:'home'|'prepare'='home';
 let replayReturnId:string|undefined;
@@ -175,19 +178,61 @@ const library=mountLibrary({
 });
 const audio=createAudioController();
 let roguelike:ReturnType<typeof mountRoguelike>|undefined;
+let daily:ReturnType<typeof mountDaily>|undefined;
 const getCrawlLedger=()=>roguelike?.ledger()??readCrawlStore(storage).data.ledger;
+const getDailySummary=()=>daily?.summary()??dailySummary(readDailyStore(storage).data);
+function updateDailyNavBadge(){
+  const btn=$('navDaily');
+  const streak=getDailySummary().currentStreak;
+  btn.textContent=streak>0?`${t('dailyTab')} 🔥${streak}`:t('dailyTab');
+  btn.dataset.streak=String(streak);
+}
+const tutorial=mountTutorial({
+  storage,
+  visual:id=>resolveVisual(id),
+  showCard:library.showCard,
+  playSfx:(cue,opts)=>audio.playSfx(cue,opts),
+  onProgressChange:next=>{
+    trophies.sync({tutorialGraduated:next.graduated});
+    paintHonor(honorAppearance.getEquipped());
+  },
+});
+let honorReady=false;
 const trophies=mountTrophies({
   storage,
   badge:$('trophyBadge'),
   getProgress:()=>progress,
   getCrawlLedger,
+  getTutorialGraduated:()=>tutorial.isGraduated(),
+  getDailySummary,
+  getUnlockedAppearancesCount:()=>honorReady?honorAppearance.list().filter(row=>row.unlocked).length:0,
   playSfx:(cue,opts)=>audio.playSfx(cue,opts),
   openAppearance:back=>openHonorAppearance(honorAppearance,back),
 });
-const honorAppearance=createHonorAppearanceStore(storage,()=>({progress,trophies:trophies.store(),crawlLedger:getCrawlLedger()}));
+const honorAppearance=createHonorAppearanceStore(storage,()=>({
+  progress,
+  trophies:trophies.store(),
+  crawlLedger:getCrawlLedger(),
+  tutorialGraduated:tutorial.isGraduated(),
+  dailySummary:getDailySummary(),
+}));
+honorReady=true;
 const honorDemo=import.meta.env.DEV&&new URLSearchParams(globalThis.location?.search).get('honor-preview')==='1';
-const paintHonor=(loadout:HonorLoadout)=>paintHonorAppearance($('app'),honorAppearance,loadout,honorDemo);
-honorAppearance.subscribe(paintHonor);
+const paintHonor=(loadout:HonorLoadout)=>{
+  paintHonorAppearance($('app'),honorAppearance,loadout,honorDemo);
+  const emblems=honorAppearance.list('emblem');
+  const trialEmblem=honorDemo?emblems.find(row=>!row.appearance.isDefault)?.appearance:undefined;
+  const activeEmblem=trialEmblem??emblems.find(row=>row.appearance.id===loadout.emblem)?.appearance;
+  const emblemVisual=activeEmblem?.visualId??'classic';
+  trophies.setEmblem(emblemVisual);
+  document.querySelectorAll<HTMLElement>('.frame-side--player').forEach(node=>{
+    node.dataset.honorEmblem=emblemVisual;
+  });
+};
+honorAppearance.subscribe(loadout=>{
+  paintHonor(loadout);
+  trophies.sync();
+});
 const challenge=mountChallenge(()=>navigate('prepare'),id=>resolveVisual(id),()=>progress,cue=>audio.playSfx(cue));
 const audioConfig=readAudioConfig(safeRead(storage,STORAGE.audio).raw);
 audio.setVolume('bgm',audioConfig.bgmVolume);
@@ -308,6 +353,7 @@ function navigate(next:Route){
   if(route==='gold-saucer'&&next!=='gold-saucer')goldSaucer?.leave();
   if(route==='tournament'&&next!=='tournament')tournament?.leave();
   if(route==='crawl'&&next!=='crawl')roguelike?.leave();
+  if(route==='daily'&&next!=='daily')daily?.leave();
   if(route==='replay'&&next!=='replay')replay.cancel();
   if(route==='game'&&next!=='game')match.pause();
   if(next==='decks'&&route!=='decks')deckReturn=route==='prepare'?'prepare':'home';
@@ -318,7 +364,7 @@ function navigate(next:Route){
   updateBloodRankBadge();
   trophies.updateBadge(next==='game'||next==='replay');
   document.querySelectorAll<HTMLButtonElement>('[data-route]').forEach(node=>{if(node.dataset.route===(next==='prepare'?'home':next))node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});
-  if(next==='home'){challenge.refresh();homeSummary();}if(next==='prepare')library.showHomeDeck(selectedDeck);if(next==='decks')library.showDecks();if(next==='collection')library.showCollection();if(next==='records')renderRecords();if(next==='game')match.resume();if(next==='replay')replay.refresh();
+  if(next==='home'){tutorial.renderHomeCallout($('tutorialCallout'));challenge.refresh();homeSummary();}if(next==='prepare')library.showHomeDeck(selectedDeck);if(next==='decks')library.showDecks();if(next==='collection')library.showCollection();if(next==='records')renderRecords();if(next==='game')match.resume();if(next==='replay')replay.refresh();
   if(next==='carnival'){
     carnival??=mountCarnival($('view-carnival'),{
       visual:id=>resolveVisual(id),showCard:library.showCard,
@@ -366,6 +412,22 @@ function navigate(next:Route){
       onMatchCompleted:(game,ctx)=>{trophies.evaluateMatch(game,ctx);},
     });
     roguelike.showHub();
+  }else if(next==='daily'){
+    daily??=mountDaily($('view-daily'),{
+      visual:id=>resolveVisual(id),
+      showCard:library.showCard,
+      deck:()=>selectedDeck,
+      storage,
+      audio:{controller:audio,visible:()=>route==='daily'&&!document.hidden},
+      onDailyChange:summary=>{
+        updateDailyNavBadge();
+        trophies.sync({dailySummary:summary});
+        paintHonor(honorAppearance.getEquipped());
+      },
+      onMatchCompleted:(game,ctx)=>{trophies.evaluateMatch(game,ctx);},
+    });
+    daily.showLobby();
+    paintHonor(honorAppearance.getEquipped());
   }else if(next==='home')challenge.focus();
   else if(next==='prepare'){
     const start=$<HTMLButtonElement>('startGame');
@@ -468,6 +530,9 @@ function refreshLocalizedPage(){
   if(route==='gold-saucer')goldSaucer?.localize();
   if(route==='tournament')tournament?.localize();
   if(route==='crawl')roguelike?.localize();
+  if(route==='daily')daily?.localize();
+  tutorial.renderHomeCallout($('tutorialCallout'));
+  updateDailyNavBadge();
   updateBloodRankBadge();
   trophies.updateBadge(route==='game'||route==='replay');
   paintHonor(honorAppearance.getEquipped());
@@ -527,11 +592,12 @@ for(const id of ['density','textSize','reduceMotion','classicBanter','crtFilter'
 $('exportRecords').onclick=()=>downloadJson({version:1,records:history.records},'queens-blood-records.json');
 $('instructionsBtn').onclick=()=>{
   const content=element('div','guide');
+  content.append(tutorial.renderGuideLauncher());
   for(const text of [t("helpPlay"),t("helpPattern"),t("helpKeyboard"),t("helpDrawAndPass"),t("helpComputerTurn"),t("helpLocalSaves"),t("helpRecords"),t("helpCardLibrary", libraryRuleSummary(entries))])content.append(element('p','',text));
   openDialog(t("howToPlay"),content);
 };
 window.addEventListener('pageshow',()=>{if(route==='game')match.resume();});
-applyConfig();refreshLocalizedPage();trophies.sync({silent:true});library.load(selectedDeck);navigate('home');
+applyConfig();refreshLocalizedPage();trophies.sync({silent:true});paintHonor(honorAppearance.getEquipped());library.load(selectedDeck);navigate('home');
 if(stored.error||configRead.error||loaded.issues.length)notice([stored.error??configRead.error,...loaded.issues].filter(Boolean).join('；'));
 if(activeSave.error||history.issue)notice([activeSave.error,history.issue].filter(Boolean).join('；'));
 void fetch('./catalog.json').then(response=>{if(!response.ok)throw Error(t("couldNotReadTheCardCatalog"));return response.json();}).then(catalog=>{entries=libraryEntries(catalog);library.refresh();}).catch(()=>notice(t("couldNotLoadTheCatalogPlayableCardsAre")));

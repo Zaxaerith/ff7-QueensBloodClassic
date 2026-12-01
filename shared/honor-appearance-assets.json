@@ -1,8 +1,18 @@
 {
   "route": "__qb-appearance/",
   "images": {
-    "card-back": { "file": "card-back/shinra-inspired/card-back.png", "width": 112, "height": 160 },
-    "table": { "file": "table/mako/surface.png", "width": 352, "height": 224 },
-    "frame": { "file": "frame/shadowblood/border.png", "width": 96, "height": 80 }
+    "card-back-shinra-inspired": { "file": "card-back/shinra-inspired/card-back.png", "width": 112, "height": 160 },
+    "card-back-midgar": { "file": "card-back/midgar/card-back.png", "width": 112, "height": 160 },
+    "card-back-junon": { "file": "card-back/junon/card-back.png", "width": 112, "height": 160 },
+    "card-back-gold-saucer": { "file": "card-back/gold-saucer/card-back.png", "width": 112, "height": 160 },
+    "table-mako": { "file": "table/mako/surface.png", "width": 352, "height": 224 },
+    "table-gold-saucer": { "file": "table/gold-saucer/surface.png", "width": 352, "height": 224 },
+    "table-cosmo-canyon": { "file": "table/cosmo-canyon/surface.png", "width": 352, "height": 224 },
+    "frame-shadowblood": { "file": "frame/shadowblood/border.png", "width": 96, "height": 80 },
+    "frame-northern-crater": { "file": "frame/northern-crater/border.png", "width": 96, "height": 80 },
+    "frame-platinum": { "file": "frame/platinum/border.png", "width": 96, "height": 80 },
+    "emblem-shinra-champion": { "file": "emblem/shinra-champion/emblem.png", "width": 64, "height": 64 },
+    "emblem-shadowblood": { "file": "emblem/shadowblood/emblem.png", "width": 64, "height": 64 },
+    "emblem-platinum": { "file": "emblem/platinum/emblem.png", "width": 64, "height": 64 }
   }
 }

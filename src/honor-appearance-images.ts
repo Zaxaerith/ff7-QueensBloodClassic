@@ -12,11 +12,11 @@ export async function loadHonorAppearanceImages(
   page: Pick<Document, 'baseURI' | 'documentElement'>,
   decode = decodeImage,
 ) {
-  await Promise.allSettled(Object.entries(assets.images).map(async ([category, asset]) => {
+  await Promise.allSettled(Object.entries(assets.images).map(async ([key, asset]) => {
     const url = new URL(assets.route + asset.file, page.baseURI).href;
     const {width, height} = await decode(url);
     if (width !== asset.width || height !== asset.height) return;
-    page.documentElement.style.setProperty('--honor-png-' + category, `url("${url}")`);
-    page.documentElement.setAttribute('data-honor-png-' + category, '');
+    page.documentElement.style.setProperty('--honor-png-' + key, `url("${url}")`);
+    page.documentElement.setAttribute('data-honor-png-' + key, '');
   }));
 }

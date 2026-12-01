@@ -312,11 +312,11 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.request(APPEARANCE_PREFIX + extra.name)[0], 404)
         self.assertEqual(self.request('/local/appearance-pack/extra.png')[0], 404)
 
-        invalid = APPEARANCE_ASSETS['images']['table']['file']
+        invalid = APPEARANCE_ASSETS['images']['table-mako']['file']
         (pack / invalid).write_bytes(b'invalid')
         self.host.set_appearance_pack(pack)
         self.assertEqual(self.request(APPEARANCE_PREFIX + invalid)[0], 404)
-        self.assertEqual(self.request(APPEARANCE_PREFIX + APPEARANCE_ASSETS['images']['frame']['file'])[0], 200)
+        self.assertEqual(self.request(APPEARANCE_PREFIX + APPEARANCE_ASSETS['images']['frame-shadowblood']['file'])[0], 200)
         self.assertEqual(self.request('/game/')[0], 200)
 
     def test_fixed_port_conflict(self):

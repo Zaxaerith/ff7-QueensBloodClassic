@@ -6,6 +6,7 @@ import {historicalDecision} from './replay-analysis.js';
 import {analysisActionText,localizeAnalysisError} from './i18n/research-text.js';
 import {mountAnalysis,type StudyPreview} from './ui-analysis.js';
 import {ReplayTimeline} from './match-archive.js';
+import {scanReplayCoach,type CoachMomentGrade,type ReplayCoachReport} from './replay-coach.js';
 import {eventLabel,resultMarkup,rulesLabel} from './match-flow.js';
 import {createCardView} from './card-view.js';
 import {boardPawns,observeTable,placedCardView} from './ui-board.js';
@@ -92,10 +93,46 @@ export function mountReplay(hooks:ReplayHooks){
     $('replayEvents').textContent=t("replayEventCount", events.length);
     $<HTMLButtonElement>('replayScoreDetails').disabled=game.phase!=='finished';
   }
+  const coachButton=$<HTMLButtonElement>('replayCoachBtn'),coachPanel=$('replayCoachPanel');
+  let coachReport:ReplayCoachReport|null=null;
+  const gradeKey=(g:CoachMomentGrade)=>g==='blunder'?'replayCoachBlunder':g==='inaccuracy'?'replayCoachInaccuracy':'replayCoachTurningPoint';
+  function paintCoach(){
+    const report=coachReport;
+    if(!report){coachPanel.replaceChildren();coachPanel.hidden=true;return;}
+    coachPanel.hidden=false;
+    const head=element('div','replay-coach-head');
+    const accuracy=element('strong','replay-coach-accuracy',`${Math.round(report.accuracyPercent)}%`);
+    accuracy.id='replayCoachAccuracy';
+    head.append(element('h3','replay-coach-title',t("replayCoachTitle")),accuracy,element('span','replay-coach-scanned',t("replayCoachScanned",report.scannedMoves)));
+    const list=element('div','replay-coach-list');
+    for(const moment of report.moments){
+      const card=element('article','replay-coach-card replay-coach-card--'+moment.grade);card.dataset.coachStep=String(moment.step);
+      const jump=button(t("replayCoachJump"),()=>go(moment.step),'replay-coach-jump');jump.dataset.coachJump=String(moment.step);
+      card.append(
+        element('span','replay-coach-grade',t(gradeKey(moment.grade))),
+        element('strong','replay-coach-turn',t("replayCoachTurn",moment.turnNumber)),
+        element('span','replay-coach-swing',`+${moment.swingDelta.toFixed(1)}`),
+        element('p','replay-coach-actual',t("replayCoachActual",analysisActionText(moment.actualAction,moment.actualCardId))),
+        element('p','replay-coach-best',t("replayCoachBest",analysisActionText(moment.bestAction,moment.bestCardId))),
+        jump);
+      list.append(card);
+    }
+    const nodes:HTMLElement[]=[head];
+    if(!report.moments.length)nodes.push(element('p','muted replay-coach-empty',t("replayCoachNone")));
+    else nodes.push(list);
+    if(report.truncated)nodes.push(element('p','muted replay-coach-note',t("replayCoachTruncated")));
+    coachPanel.replaceChildren(...nodes);
+  }
+  function clearCoach(){coachReport=null;paintCoach();}
+  coachButton.onclick=()=>{
+    if(!timeline)return;
+    try{coachReport=scanReplayCoach(timeline);paintCoach();}
+    catch(error){coachReport=null;coachPanel.hidden=false;coachPanel.replaceChildren(element('p','muted',localizeAnalysisError(error)));}
+  };
   const cancel=()=>{analysis.cancel();preview=null;};
   const go=(index:number)=>{cancel();step=index;render();};
   first.onclick=()=>go(0);previous.onclick=()=>go(Math.max(0,step-1));next.onclick=()=>go(Math.min(timeline!.length,step+1));last.onclick=()=>go(timeline!.length);
-  $('replayExit').onclick=()=>{if(preview){preview=null;render();}else{cancel();hooks.exit();}};
+  $('replayExit').onclick=()=>{if(preview){preview=null;render();}else{cancel();clearCoach();hooks.exit();}};
   $('replayAnalyze').onclick=()=>{if(timeline)try{analysis.open(historicalDecision(timeline,step));}catch(error){openDialog(t("analysisUnavailable"),element('p','',localizeAnalysisError(error)));}};
   $('replayEvents').onclick=()=>{
     if(!current)return;
@@ -108,5 +145,5 @@ export function mountReplay(hooks:ReplayHooks){
   };
   $('replayScoreDetails').onclick=()=>{if(current?.game.phase==='finished'){const content=element('div','match-result');content.innerHTML=resultMarkup(current.game);openDialog(t("replayFinalScoring"),content);}};
   $('replayExport').onclick=()=>{if(timeline)downloadJson(timeline.replay,`queens-blood-replay-${timeline.replay.seed}.json`);};
-  return {open:(replay:Replay)=>{timeline=new ReplayTimeline(replay);go(0);},refresh:render,cancel:()=>{menu.open=false;cancel();}};
+  return {open:(replay:Replay)=>{timeline=new ReplayTimeline(replay);clearCoach();go(0);},refresh:()=>{render();if(coachReport)paintCoach();},cancel:()=>{menu.open=false;cancel();clearCoach();}};
 }

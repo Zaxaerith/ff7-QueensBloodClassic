@@ -1074,3 +1074,43 @@
   animation: none !important;
   transition: none !important;
 }
+
+/* v1.6 · AI Replay Coach panel (FrameUI v3, zero inline data: URIs) */
+.replay-coach-panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(142, 168, 224, .55);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(14, 38, 108, .9), rgba(6, 16, 52, .92));
+  box-shadow: inset 0 0 0 1px #031030;
+}
+.replay-coach-panel[hidden] { display: none; }
+.replay-coach-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.replay-coach-title { margin: 0; font-size: 1rem; }
+.replay-coach-accuracy {
+  padding: 1px 10px;
+  border: 1px solid #4ef2d2;
+  border-radius: 3px;
+  color: #cffcf2;
+  font-size: 1.1rem;
+}
+.replay-coach-scanned { color: #c4d4f5; font-size: .85rem; }
+.replay-coach-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 8px; }
+.replay-coach-card {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid rgba(142, 168, 224, .45);
+  border-left-width: 4px;
+  border-radius: 3px;
+  background: rgba(4, 12, 44, .8);
+}
+.replay-coach-card p { margin: 0; font-size: .85rem; }
+.replay-coach-card--blunder { border-left-color: #ff6b6b; }
+.replay-coach-card--inaccuracy { border-left-color: #f6d56a; }
+.replay-coach-card--turning-point { border-left-color: #4ef2d2; }
+.replay-coach-grade { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.replay-coach-swing { font-weight: 700; color: #ffeaa0; }
+.replay-coach-jump { justify-self: start; }

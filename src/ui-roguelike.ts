@@ -25,8 +25,8 @@ import {startMatch} from './match-flow.js';
 import {MatchPresentation, publicMatch} from './match-presentation.js';
 import {simulateMovePreview} from './move-preview.js';
 import {
-  CRAWL_ARCHETYPES, applyCardDraftChoice, applyCrawlPostMulligan, applyRelicDraftChoice,
-  buildCrawlMatchSettings, createCrawlRun, finalizeCrawlRunIntoLedger, findCrawlNode,
+  CRAWL_ARCHETYPES, MATERIA_MASTER_COST, applyCardDraftChoice, applyCrawlPostMulligan, applyRelicDraftChoice,
+  buildCrawlMatchSettings, buyCampfireShopRelic, enterEndlessAbyss, masterMateriaAtCampfire, createCrawlRun, finalizeCrawlRunIntoLedger, findCrawlNode,
   findMateria, getAvailableNodes, readCrawlStore, recordCrawlStartInLedger,
   resolveCampfireChoice, resolveCrawlBattleResult, resolveEventChoice, selectCrawlNode,
   writeCrawlStore,
@@ -77,6 +77,10 @@ function nodeKindLabel(kind: CrawlNodeKind): string {
     case 'event': return t('crawlNodeEvent');
     case 'boss': return t('crawlNodeBoss');
   }
+}
+
+function actStageText(run: CrawlRunState): string {
+  return run.act > 3 ? t('crawlActStageEndless', run.act, run.stage + 1) : t('crawlActStage', run.act, run.stage + 1);
 }
 
 function crawlOpponentLabel(opponentId?: string): string {
@@ -302,12 +306,15 @@ export function mountRoguelike(root: HTMLElement, hooks: RoguelikeHooks) {
     }
     const nextBestAct = Math.max(store.ledger.bestActReached, run.act) as 0 | 1 | 2 | 3;
     if (nextBestAct !== store.ledger.bestActReached) changed = true;
+    const nextDepth = Math.max(store.ledger.bestEndlessDepth ?? 0, run.endlessDepth ?? 0);
+    if (nextDepth !== (store.ledger.bestEndlessDepth ?? 0)) changed = true;
     if (changed) {
       store = {
         ...store,
         ledger: {
           ...store.ledger,
           bestActReached: nextBestAct,
+          bestEndlessDepth: nextDepth,
           relicsUnlocked: [...unlockedSet],
         },
       };
@@ -712,24 +719,34 @@ export function mountRoguelike(root: HTMLElement, hooks: RoguelikeHooks) {
     const locale = getLocale();
     const left = element('div', 'crawl-hud-meta');
     left.append(
-      element('strong', 'crawl-hud-act', t('crawlActStage', run.act, run.stage + 1)),
+      element('strong', 'crawl-hud-act', actStageText(run)),
       element('span', 'crawl-hud-pill crawl-hud-heat', t('crawlHeatLabel', run.heat)),
       element('span', 'crawl-hud-pill crawl-hud-lives', `♥ ${run.lives}/${run.maxLives}`),
       element('span', 'crawl-hud-pill crawl-hud-gold', `◆ ${run.gold} GP`),
     );
+    if ((run.endlessDepth ?? 0) > 0) {
+      left.append(element('span', 'crawl-hud-pill crawl-hud-endless', t('crawlEndlessDepth', run.endlessDepth)));
+    }
 
     const tray = element('div', 'crawl-materia-tray');
     tray.id = 'crawlMateriaTray';
     tray.setAttribute('role', 'group');
     tray.setAttribute('aria-label', 'Materia');
+    const mastered = new Set<MateriaId>(run.masteredRelics ?? []);
     for (const id of run.relics) {
       const spec = findMateria(id);
       const txt = materiaText(id, locale);
       const orbBtn = button('', () => inspectMateriaDialog(id, orbBtn), 'materia-orb');
       orbBtn.dataset.color = spec.color;
       orbBtn.dataset.materiaId = id;
-      orbBtn.title = `${txt.name}: ${txt.description}`;
-      orbBtn.setAttribute('aria-label', `${txt.name}: ${txt.description}`);
+      const star = mastered.has(id) ? ` ${t('crawlMasteredBadge')}` : '';
+      if (star) {
+        orbBtn.classList.add('is-mastered');
+        orbBtn.dataset.mastered = 'true';
+        orbBtn.append(element('span', 'materia-orb-star', t('crawlMasteredBadge')));
+      }
+      orbBtn.title = `${txt.name}${star}: ${txt.description}`;
+      orbBtn.setAttribute('aria-label', `${txt.name}${star}: ${txt.description}`);
       tray.append(orbBtn);
     }
 
@@ -756,7 +773,7 @@ export function mountRoguelike(root: HTMLElement, hooks: RoguelikeHooks) {
     const statsPill = element(
       'p',
       'honor-badge crawl-hall-stats',
-      t('crawlHallStats', ledger.runsCleared, bestHeatLabel, ledger.relicsUnlocked.length),
+      t('crawlHallStatsV16', ledger.runsCleared, bestHeatLabel, ledger.relicsUnlocked.length, ledger.bestEndlessDepth ?? 0),
     );
     statsPill.id = 'crawlHallStats';
     header.append(heading, element('p', 'muted', t('crawlIntro')), statsPill);
@@ -769,7 +786,7 @@ export function mountRoguelike(root: HTMLElement, hooks: RoguelikeHooks) {
       const resumeBox = element('div', 'crawl-resume');
       const info = element('div');
       info.append(
-        element('strong', '', `${t('crawlResumeRun')} · ${t('crawlActStage', active.act, active.stage + 1)} · ${t('crawlHeatLabel', active.heat)}`),
+        element('strong', '', `${t('crawlResumeRun')} · ${actStageText(active)} · ${t('crawlHeatLabel', active.heat)}`),
         element('p', 'muted', `♥ ${active.lives}/${active.maxLives} · ◆ ${active.gold} GP · ${archetypeText(active.archetype, locale).name} · ${active.relics.length} Materia`),
       );
       const btns = element('div', 'button-row');
@@ -865,7 +882,7 @@ export function mountRoguelike(root: HTMLElement, hooks: RoguelikeHooks) {
     const visitedIds = new Set(run.visitedNodeIds);
     const actNodes = run.map.filter(n => n.act === run.act);
 
-    const title = element('h3', 'crawl-panel-title', t('crawlActStage', run.act, run.stage + 1));
+    const title = element('h3', 'crawl-panel-title', actStageText(run));
     const starMap = element('div', 'crawl-star-map');
     starMap.id = 'crawlMap';
 
@@ -1034,7 +1051,73 @@ export function mountRoguelike(root: HTMLElement, hooks: RoguelikeHooks) {
       btn.append(element('strong', '', def.label), element('p', 'muted', def.desc));
       grid.append(btn);
     }
-    bodyPanel.replaceChildren(title, grid);
+    const blocks: HTMLElement[] = [title, grid];
+
+    // Materia Shop: deterministic GP-priced Materia offers
+    const locale = getLocale();
+    const shop = element('section', 'crawl-camp-section crawl-materia-shop');
+    shop.id = 'crawlMateriaShop';
+    shop.append(element('h4', 'crawl-camp-heading', t('crawlMateriaShopTitle')));
+    const shopRow = element('div', 'crawl-camp-row');
+    const owned = new Set<MateriaId>(run.relics);
+    const offers = run.shopOffers ?? [];
+    for (const offer of offers) {
+      const spec = findMateria(offer.materiaId);
+      const txt = materiaText(offer.materiaId, locale);
+      const isOwned = owned.has(offer.materiaId);
+      const btn = button('', () => {
+        if (!store.activeRun) return;
+        playSfx('confirm');
+        updateRun(buyCampfireShopRelic(store.activeRun, offer.materiaId));
+        renderRunView();
+      }, 'crawl-relic-card crawl-shop-card');
+      btn.dataset.shopMateria = offer.materiaId;
+      btn.dataset.color = spec.color;
+      btn.disabled = isOwned || run.gold < offer.cost;
+      const orb = element('span', 'materia-orb');
+      orb.dataset.color = spec.color;
+      orb.setAttribute('aria-hidden', 'true');
+      btn.append(
+        orb,
+        element('strong', '', txt.name),
+        element('p', 'muted', txt.description),
+        element('span', 'crawl-price', isOwned ? t('crawlMateriaOwned') : t('crawlMateriaBuy', offer.cost)),
+      );
+      shopRow.append(btn);
+    }
+    if (!offers.length) shopRow.append(element('p', 'muted', t('crawlShopEmpty')));
+    shop.append(shopRow);
+
+    // Master Materia Forge: Lv.1 -> ★ Lv.2
+    const forge = element('section', 'crawl-camp-section crawl-master-forge');
+    forge.id = 'crawlMasterForge';
+    forge.append(element('h4', 'crawl-camp-heading', t('crawlMasterForgeTitle')));
+    const forgeList = element('div', 'crawl-camp-row');
+    const mastered = new Set<MateriaId>(run.masteredRelics ?? []);
+    for (const id of run.relics) {
+      if (mastered.has(id)) continue;
+      const spec = findMateria(id);
+      const txt = materiaText(id, locale);
+      const row = element('div', 'crawl-forge-row');
+      const orb = element('span', 'materia-orb');
+      orb.dataset.color = spec.color;
+      orb.setAttribute('aria-hidden', 'true');
+      const masterBtn = button(t('crawlMasterBtn', MATERIA_MASTER_COST), () => {
+        if (!store.activeRun) return;
+        playSfx('confirm');
+        updateRun(masterMateriaAtCampfire(store.activeRun, id));
+        renderRunView();
+      }, 'crawl-master-btn');
+      masterBtn.dataset.masterMateria = id;
+      masterBtn.disabled = run.gold < MATERIA_MASTER_COST;
+      row.append(orb, element('strong', '', txt.name), masterBtn);
+      forgeList.append(row);
+    }
+    if (!forgeList.children.length) forgeList.append(element('p', 'muted', t('crawlMasterNone')));
+    forge.append(forgeList);
+
+    blocks.push(shop, forge);
+    bodyPanel.replaceChildren(...blocks);
   }
 
   function renderEventPanel(run: CrawlRunState) {
@@ -1068,7 +1151,7 @@ export function mountRoguelike(root: HTMLElement, hooks: RoguelikeHooks) {
     box.id = 'crawlEndSummary';
     box.append(
       element('h3', 'crawl-panel-title', `${won ? '★ ' : ''}${t(won ? 'victory' : 'defeat')} · ${t('crawlTab')}`),
-      element('p', '', `${t('crawlActStage', run.act, run.stage + 1)} · ${t('crawlHeatLabel', run.heat)} · ◆ ${run.gold} GP`),
+      element('p', '', `${actStageText(run)} · ${t('crawlHeatLabel', run.heat)} · ◆ ${run.gold} GP`),
     );
     const backBtn = button(t('back'), () => {
       playSfx('confirm');
@@ -1076,6 +1159,20 @@ export function mountRoguelike(root: HTMLElement, hooks: RoguelikeHooks) {
       showHub();
     }, 'primary');
     backBtn.id = 'crawlFinishToHub';
+    if (won) {
+      const endlessBtn = button(t('crawlEnterEndless'), () => {
+        playSfx('confirm');
+        const next = enterEndlessAbyss(run);
+        store = {...store, activeRun: next};
+        finishedRunView = null;
+        selectedOfferCardId = null;
+        const ledgerChanged = syncMidRunLedger(next);
+        persistStore(ledgerChanged);
+        renderRunView();
+      }, 'primary crawl-endless-btn');
+      endlessBtn.id = 'crawlEnterEndless';
+      box.append(endlessBtn);
+    }
     box.append(backBtn);
     bodyPanel.replaceChildren(box);
   }

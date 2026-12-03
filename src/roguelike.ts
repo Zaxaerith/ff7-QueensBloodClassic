@@ -18,9 +18,16 @@ const MAX_LIVES=3;
 const STARTING_GOLD=100;
 const SKIP_DRAFT_GOLD=25;
 const ATTUNE_COST=100;
+export const MATERIA_MASTER_COST=90;
+export const CAMPFIRE_SHOP_PRICES:Readonly<Record<MateriaSpec['rarity'],number>>={
+  common:120,
+  rare:160,
+  summon:200,
+};
 
 export type CrawlHeat=0|1|2|3;
-export type CrawlAct=1|2|3;
+/** Campaign Acts are 1..3; Endless Abyss continues infinitely at Act 4, 5, 6... */
+export type CrawlAct=number;
 export type CrawlArchetypeId='balanced'|'enhance'|'destroy';
 export type CrawlNodeKind='battle'|'elite'|'campfire'|'event'|'boss';
 export type CrawlPhase=
@@ -36,16 +43,16 @@ export type CrawlPhase=
 export type MateriaColor='green'|'yellow'|'blue'|'purple'|'red';
 
 export type MateriaId=
-  // Green (Magic)
-  | 'fire' | 'ice' | 'lightning' | 'restore'
-  // Yellow (Command)
-  | 'sense' | 'steal' | 'morph' | 'deathblow'
-  // Blue (Support)
-  | 'all' | 'elemental' | 'magnify' | 'hp-absorb'
-  // Purple (Independent)
-  | 'first-strike' | 'speed-plus' | 'luck-plus' | 'counter'
-  // Red (Summon)
-  | 'ifrit' | 'shiva' | 'bahamut' | 'phoenix';
+  // Green (Magic — 6)
+  | 'fire' | 'ice' | 'lightning' | 'restore' | 'barrier' | 'comet'
+  // Yellow (Command — 6)
+  | 'sense' | 'steal' | 'morph' | 'deathblow' | 'mime' | 'w-item'
+  // Blue (Support — 6)
+  | 'all' | 'elemental' | 'magnify' | 'hp-absorb' | 'mega-all' | 'added-effect'
+  // Purple (Independent — 6)
+  | 'first-strike' | 'speed-plus' | 'luck-plus' | 'counter' | 'pre-emptive' | 'exp-plus'
+  // Red (Summon — 6)
+  | 'ifrit' | 'shiva' | 'bahamut' | 'phoenix' | 'odin' | 'knights-of-round';
 
 export interface MateriaSpec {
   readonly id:MateriaId;
@@ -59,26 +66,36 @@ export const MATERIA_CATALOG:readonly MateriaSpec[]=[
   {id:'ice',color:'green',rarity:'common'},
   {id:'lightning',color:'green',rarity:'common'},
   {id:'restore',color:'green',rarity:'common'},
+  {id:'barrier',color:'green',rarity:'rare'},
+  {id:'comet',color:'green',rarity:'rare'},
   // Yellow (Command)
   {id:'sense',color:'yellow',rarity:'common'},
   {id:'steal',color:'yellow',rarity:'rare'},
   {id:'morph',color:'yellow',rarity:'common'},
   {id:'deathblow',color:'yellow',rarity:'rare'},
+  {id:'mime',color:'yellow',rarity:'rare'},
+  {id:'w-item',color:'yellow',rarity:'rare'},
   // Blue (Support)
   {id:'all',color:'blue',rarity:'rare'},
   {id:'elemental',color:'blue',rarity:'common'},
   {id:'magnify',color:'blue',rarity:'rare'},
   {id:'hp-absorb',color:'blue',rarity:'rare'},
+  {id:'mega-all',color:'blue',rarity:'rare'},
+  {id:'added-effect',color:'blue',rarity:'common'},
   // Purple (Independent)
   {id:'first-strike',color:'purple',rarity:'common'},
   {id:'speed-plus',color:'purple',rarity:'rare'},
   {id:'luck-plus',color:'purple',rarity:'common'},
   {id:'counter',color:'purple',rarity:'rare'},
+  {id:'pre-emptive',color:'purple',rarity:'rare'},
+  {id:'exp-plus',color:'purple',rarity:'common'},
   // Red (Summon)
   {id:'ifrit',color:'red',rarity:'summon'},
   {id:'shiva',color:'red',rarity:'summon'},
   {id:'bahamut',color:'red',rarity:'summon'},
   {id:'phoenix',color:'red',rarity:'summon'},
+  {id:'odin',color:'red',rarity:'summon'},
+  {id:'knights-of-round',color:'red',rarity:'summon'},
 ];
 
 const MATERIA_IDS=new Set<string>(MATERIA_CATALOG.map(m=>m.id));
@@ -134,6 +151,12 @@ export interface CrawlTileBonus {
   readonly amount:number;
 }
 
+export interface CrawlShopOffer {
+  readonly kind:'relic';
+  readonly materiaId:MateriaId;
+  readonly cost:number;
+}
+
 export interface CrawlMatchSettings extends MatchSettings {
   readonly tileBonuses:readonly CrawlTileBonus[];
   readonly playerBonusPower:number;
@@ -164,6 +187,9 @@ export interface CrawlRunState {
   readonly gold:number;
   readonly deck:readonly number[];
   readonly relics:readonly MateriaId[];
+  readonly masteredRelics?:readonly MateriaId[];
+  readonly shopOffers?:readonly CrawlShopOffer[];
+  readonly endlessDepth?:number;
   readonly phoenixUsed:boolean;
   readonly map:readonly CrawlNode[];
   readonly currentNodeId:string|null;
@@ -183,6 +209,7 @@ export interface CrawlHistoryEntry {
   readonly outcome:'victory'|'defeat';
   readonly actReached:CrawlAct;
   readonly stageReached:number;
+  readonly endlessDepth?:number;
   readonly relics:readonly MateriaId[];
   readonly finishedAt:string;
 }
@@ -191,7 +218,8 @@ export interface CrawlLedger {
   runsStarted:number;
   runsCleared:number;
   bestHeatCleared:number;
-  bestActReached:0|1|2|3;
+  bestActReached:number;
+  bestEndlessDepth?:number;
   relicsUnlocked:MateriaId[];
   history:CrawlHistoryEntry[];
 }
@@ -209,11 +237,13 @@ export interface CrawlReadResult {
   error:string|null;
 }
 
-const ACT_POOLS:Record<CrawlAct,{
+interface ActOpponentPool {
   readonly battles:readonly string[];
   readonly elites:readonly string[];
   readonly bosses:readonly string[];
-}>={
+}
+
+const ACT_POOLS:Record<1|2|3,ActOpponentPool>={
   1:{
     battles:['nene','ned','zahira','felix','zogan','devin-moore','darren-moore'],
     elites:['cameron','isabelle'],
@@ -230,6 +260,17 @@ const ACT_POOLS:Record<CrawlAct,{
     bosses:[SHADOWBLOOD_QUEEN_ID],
   },
 };
+
+const ENDLESS_POOL:ActOpponentPool={
+  battles:['zhijun','kadina','dokaccha','maahir','turner','dale','navalan','bernard'],
+  elites:['regina-rematch','vincent-gatekeeper','wize-3','lidrehl'],
+  bosses:['vincent-gatekeeper','regina-rematch',SHADOWBLOOD_QUEEN_ID],
+};
+
+function poolForAct(act:CrawlAct):ActOpponentPool {
+  if(act===1||act===2||act===3)return ACT_POOLS[act];
+  return ENDLESS_POOL;
+}
 
 const NUMBERED_CARDS=playableCards.filter(c=>c.id>=1&&c.id<=145);
 
@@ -256,10 +297,11 @@ function pickDistinct<T>(items:readonly T[],count:number,rng:()=>number):T[] {
 
 function generateActMap(seed:number,act:CrawlAct):CrawlNode[] {
   const rng=seededRng(mixSeed(seed,act*1009+17));
-  const pool=ACT_POOLS[act];
-  const bossId=pickOne(pool.bosses,rng);
+  const pool=poolForAct(act);
+  const bossId=act>=4
+    ?pool.bosses[(act-4)%pool.bosses.length]
+    :pickOne(pool.bosses,rng);
 
-  // Stage node layouts (5 stages per Act: 0..4, 2-3 branches for stages 0..3, 1 boss at stage 4)
   const stageKinds:readonly (readonly CrawlNodeKind[])[]=[
     ['battle','battle'],
     act===1?['battle','event','battle']:['battle','event','elite'],
@@ -301,7 +343,6 @@ function generateActMap(seed:number,act:CrawlAct):CrawlNode[] {
     byStage.push(row);
   }
 
-  // Connect every node at stage s to 1-2 nodes at stage s+1, guaranteeing every node in s+1 is reachable.
   const linked:CrawlNode[]=[];
   for(let s=0;s<5;s++){
     const curr=byStage[s];
@@ -316,7 +357,6 @@ function generateActMap(seed:number,act:CrawlAct):CrawlNode[] {
           edges[i].add(next[alt].id);
         }
       }
-      // Guarantee every next-stage node has at least one incoming edge.
       for(let j=0;j<next.length;j++){
         const hasIncoming=edges.some(set=>set.has(next[j].id));
         if(!hasIncoming){
@@ -331,12 +371,13 @@ function generateActMap(seed:number,act:CrawlAct):CrawlNode[] {
   return linked;
 }
 
-function generateFullMap(seed:number):CrawlNode[] {
-  return [
-    ...generateActMap(seed,1),
-    ...generateActMap(seed,2),
-    ...generateActMap(seed,3),
-  ];
+function generateMapUpToAct(seed:number,maxAct:number):CrawlNode[] {
+  const nodes:CrawlNode[]=[];
+  const limit=Math.max(3,Math.trunc(maxAct));
+  for(let act=1;act<=limit;act++){
+    nodes.push(...generateActMap(seed,act));
+  }
+  return nodes;
 }
 
 function cardCopyCap(cardId:number):number {
@@ -402,6 +443,15 @@ function draftRelicChoices(run:CrawlRunState,count:number,salt:number):MateriaId
   return pickDistinct(available,count,rng);
 }
 
+function buildCampfireShopOffers(run:CrawlRunState,node:CrawlNode):CrawlShopOffer[] {
+  const picks=draftRelicChoices(run,2,0x777+node.act*173+node.stage*31+node.lane*11);
+  return picks.map(materiaId=>({
+    kind:'relic',
+    materiaId,
+    cost:CAMPFIRE_SHOP_PRICES[findMateria(materiaId).rarity],
+  }));
+}
+
 /** Create a brand-new deterministic Blood Crawl run (3 Acts × 5 Stages, 3 Lives, 100 GP, 1 starter Materia). */
 export function createCrawlRun(options:{
   seed:number;
@@ -414,7 +464,7 @@ export function createCrawlRun(options:{
   const rng=seededRng(mixSeed(seed,0x5a17+heat*31));
   const starterPool=MATERIA_CATALOG.filter(m=>m.rarity==='common').map(m=>m.id);
   const starterRelic=pickOne(starterPool,rng);
-  const map=generateFullMap(seed);
+  const map=generateMapUpToAct(seed,3);
 
   return {
     id:`crawl-${seed.toString(36)}-h${heat}-${archetypeSpec.id}`,
@@ -429,6 +479,9 @@ export function createCrawlRun(options:{
     gold:STARTING_GOLD,
     deck:[...archetypeSpec.deck],
     relics:[starterRelic],
+    masteredRelics:[],
+    shopOffers:[],
+    endlessDepth:0,
     phoenixUsed:false,
     map,
     currentNodeId:null,
@@ -479,6 +532,7 @@ export function selectCrawlNode(run:CrawlRunState,nodeId:string):CrawlRunState {
       phase:'campfire',
       currentNodeId:node.id,
       visitedNodeIds:visited,
+      shopOffers:buildCampfireShopOffers(run,node),
       activeEventId:null,
     };
   }
@@ -490,6 +544,7 @@ export function selectCrawlNode(run:CrawlRunState,nodeId:string):CrawlRunState {
       phase:'event',
       currentNodeId:node.id,
       visitedNodeIds:visited,
+      shopOffers:[],
       activeEventId:node.eventId??'gold-saucer-wheel',
     };
   }
@@ -500,14 +555,15 @@ export function selectCrawlNode(run:CrawlRunState,nodeId:string):CrawlRunState {
     phase:'battle',
     currentNodeId:node.id,
     visitedNodeIds:visited,
+    shopOffers:[],
     activeEventId:null,
   };
 }
 
 function difficultyForNode(act:CrawlAct,kind:CrawlNodeKind,heat:CrawlHeat):BotDifficulty {
-  if(kind==='boss'||heat>=2)return 'hard';
+  if(act>=4||kind==='boss'||heat>=2)return 'hard';
   if(act===1&&kind==='battle'&&heat===0)return 'easy';
-  if(act===3||(act===2&&kind==='elite')||heat===1&&kind==='elite')return 'hard';
+  if(act===3||(act===2&&kind==='elite')||(heat===1&&kind==='elite'))return 'hard';
   return 'normal';
 }
 
@@ -524,55 +580,110 @@ function computeTileBonuses(run:CrawlRunState):{
   };
 
   const has=(id:MateriaId)=>run.relics.includes(id);
+  const mastered=(id:MateriaId)=>Boolean(run.masteredRelics?.includes(id));
+  const endlessDepth=Math.max(0,run.endlessDepth??0);
 
-  // Enemy home column scaling at higher Heat (Heat 2 -> +1, Heat 3 -> +2).
-  const enemyHomeBonus=run.heat>=3?2:run.heat>=2?1:0;
+  // Enemy home column scaling: Heat 2 -> +1, Heat 3 -> +2; Endless Abyss scales up to +4!
+  const enemyHomeBonus=endlessDepth>0
+    ?Math.min(4,run.heat+endlessDepth)
+    :run.heat>=3?2:run.heat>=2?1:0;
   if(enemyHomeBonus>0){
     add(0,COLS-1,enemyHomeBonus);
     add(1,COLS-1,enemyHomeBonus);
     add(2,COLS-1,enemyHomeBonus);
   }
 
-  // Green / Yellow / Purple / Red terrain Materia hooks
+  // Green Magic
   if(has('fire')){
-    add(1,0,1);
-    add(1,1,1);
+    const amt=mastered('fire')?2:1;
+    add(1,0,amt);
+    add(1,1,amt);
   }
   if(has('ice')){
-    add(1,3,-1);
-    add(0,4,-1);
-    add(2,4,-1);
+    const amt=mastered('ice')?-2:-1;
+    add(1,3,amt);
+    add(0,4,amt);
+    add(2,4,amt);
   }
   if(has('lightning')){
-    add(0,1,1);
-    add(2,1,1);
+    const amt=mastered('lightning')?2:1;
+    add(0,1,amt);
+    add(2,1,amt);
   }
   if(has('restore')){
+    const amt=mastered('restore')?2:1;
+    add(0,0,amt);
+    add(1,0,amt);
+    add(2,0,amt);
+  }
+  if(has('barrier')){
+    const amt=mastered('barrier')?3:2;
+    add(1,0,amt);
+    add(1,1,amt);
+  }
+  if(has('comet')){
+    const amt=mastered('comet')?-3:-2;
+    add(0,2,amt);
+    add(1,2,amt);
+    add(2,2,amt);
+  }
+
+  // Yellow Command
+  if(has('deathblow')){
+    add(1,2,mastered('deathblow')?3:2);
+  }
+  if(has('w-item')){
+    const amt=mastered('w-item')?2:1;
+    add(0,0,amt);
+    add(2,0,amt);
+  }
+  if(has('mime')&&mastered('mime')){
+    add(0,0,1);
+    add(2,0,1);
+  }
+
+  // Blue Support
+  if(has('added-effect')){
+    const amt=mastered('added-effect')?-3:-2;
+    add(0,3,amt);
+    add(2,3,amt);
+  }
+
+  // Purple Independent
+  if(has('counter')){
+    add(1,1,mastered('counter')?2:1);
+  }
+  if(has('first-strike')&&mastered('first-strike')){
+    add(1,0,1);
+  }
+
+  // Red Summon terrain / mastered auras
+  if(has('phoenix')){
+    add(1,0,mastered('phoenix')?2:1);
+  }
+  if(has('ifrit')&&mastered('ifrit'))add(1,0,1);
+  if(has('shiva')&&mastered('shiva'))add(1,0,1);
+  if(has('bahamut')&&mastered('bahamut'))add(1,0,1);
+  if(has('odin')&&mastered('odin'))add(0,0,1);
+  if(has('knights-of-round')&&mastered('knights-of-round')){
     add(0,0,1);
     add(1,0,1);
     add(2,0,1);
   }
-  if(has('deathblow')){
-    add(1,2,2);
-  }
-  if(has('counter')){
-    add(1,1,1);
-  }
-  if(has('phoenix')){
-    add(1,0,1);
-  }
+
+  // Elemental amplifies positive allied-side tile bonuses (+1, or +2 when Mastered)
   if(has('elemental')){
-    // Amplify all existing positive player-side tile bonuses by +1, or add baseline flank boosts.
+    const boost=mastered('elemental')?2:1;
     let amplified=false;
     for(const entry of [...bonusMap.values()]){
       if(entry.col<=2&&entry.amount>0){
-        add(entry.row,entry.col,1);
+        add(entry.row,entry.col,boost);
         amplified=true;
       }
     }
     if(!amplified){
-      add(0,0,1);
-      add(2,0,1);
+      add(0,0,boost);
+      add(2,0,boost);
     }
   }
 
@@ -599,9 +710,10 @@ export function buildCrawlMatchSettings(run:CrawlRunState,node:CrawlNode):CrawlM
 
   const matchSeed=mixSeed(run.seed,run.act*10_000+run.stage*100+node.lane*13+run.battleIndex*7+1);
   const difficulty=difficultyForNode(node.act,node.kind,run.heat);
-  const first:MatchSettings['first']=run.relics.includes('first-strike')
+  const hasInitiative=run.relics.includes('first-strike')||run.relics.includes('pre-emptive');
+  const first:MatchSettings['first']=hasInitiative
     ?'player'
-    :run.heat>=3&&node.kind==='boss'
+    :(run.heat>=3||run.act>=4)&&node.kind==='boss'
       ?'computer'
       :'seeded';
   const {tileBonuses,playerBonusPower,enemyHomeBonus}=computeTileBonuses(run);
@@ -618,11 +730,37 @@ export function buildCrawlMatchSettings(run:CrawlRunState,node:CrawlNode):CrawlM
   };
 }
 
+function highestPowerStandardInDeck(deck:readonly number[]):number|null {
+  let bestId:number|null=null;
+  let bestPower=-Infinity;
+  for(const id of deck){
+    const card=byId.get(id);
+    if(!card||card.rarity!=='standard')continue;
+    if(card.power>bestPower||(card.power===bestPower&&(bestId===null||id<bestId))){
+      bestPower=card.power;
+      bestId=id;
+    }
+  }
+  return bestId;
+}
+
 /** Apply deterministic Blood Crawl Materia & Heat setup effects immediately after mulligan (game.phase === 'playing').
  * Never mutates src/engine.ts rules; keeps BotClient and simulateMovePreview 100% compatible. */
 export function applyCrawlPostMulligan(game:Game,run:CrawlRunState,_node?:CrawlNode):void {
   if(game.phase!=='playing')return;
   const has=(id:MateriaId)=>run.relics.includes(id);
+  const mastered=(id:MateriaId)=>Boolean(run.masteredRelics?.includes(id));
+
+  const upgradeAlliedPawn=(row:number,col:number,minRank:number)=>{
+    const tile=game.board[row][col];
+    if(tile.card)return;
+    if(tile.owner===null){
+      tile.owner=0;
+      tile.pawns=Math.min(3,Math.max(1,minRank));
+    } else if(tile.owner===0){
+      tile.pawns=Math.min(3,Math.max(tile.pawns,minRank));
+    }
+  };
 
   // 1. Apply deterministic terrain tile bonuses to unoccupied tiles so pre-placed cards never desync from recompute().
   const {tileBonuses}=computeTileBonuses(run);
@@ -638,52 +776,65 @@ export function applyCrawlPostMulligan(game:Game,run:CrawlRunState,_node?:CrawlN
     }
   }
 
-  // 2. Blue Support: `all` upgrades empty player home column pawns (0..2, 0) to at least Rank 2.
+  // 2. Blue Support: `all` upgrades empty allied home column (0..2, 0) to Rank 2 (Rank 3 at B1 when Mastered).
   if(has('all')){
     for(let r=0;r<ROWS;r++){
       const tile=game.board[r][0];
       if(!tile.card&&tile.owner===0){
-        tile.pawns=Math.max(tile.pawns,2);
+        tile.pawns=Math.max(tile.pawns,mastered('all')&&r===1?3:2);
       }
     }
   }
 
-  // 3. Blue Support: `magnify` claims center-front (1, 1) Rank 1 and boosts (1, 0) to Rank 2.
+  // 3. Blue Support: `mega-all` upgrades (0,0), (1,0), (2,0) AND (1,1) to Rank-2 allied pawns (B1 Rank 3 when Mastered).
+  if(has('mega-all')){
+    upgradeAlliedPawn(0,0,2);
+    upgradeAlliedPawn(1,0,mastered('mega-all')?3:2);
+    upgradeAlliedPawn(2,0,2);
+    upgradeAlliedPawn(1,1,2);
+  }
+
+  // 4. Blue Support: `magnify` claims center-front (1, 1) Rank 1 (Rank 2 when Mastered) and boosts (1, 0) to Rank 2.
   if(has('magnify')){
-    const homeCenter=game.board[1][0];
-    if(!homeCenter.card&&homeCenter.owner===0){
-      homeCenter.pawns=Math.max(homeCenter.pawns,2);
-    }
-    const frontCenter=game.board[1][1];
-    if(!frontCenter.card&&frontCenter.owner===null){
-      frontCenter.owner=0;
-      frontCenter.pawns=1;
-    }
+    upgradeAlliedPawn(1,0,2);
+    upgradeAlliedPawn(1,1,mastered('magnify')?2:1);
   }
 
-  // 4. Purple Independent: `speed-plus` claims top/bottom flanks (0, 1) & (2, 1) as Rank-1 allied pawns if empty.
+  // 5. Purple Independent: `speed-plus` claims top/bottom flanks (0, 1) & (2, 1) Rank 1 (Rank 2 when Mastered).
   if(has('speed-plus')){
-    for(const r of [0,2]){
-      const tile=game.board[r][1];
-      if(!tile.card&&tile.owner===null){
-        tile.owner=0;
-        tile.pawns=1;
-      }
+    const rank=mastered('speed-plus')?2:1;
+    upgradeAlliedPawn(0,1,rank);
+    upgradeAlliedPawn(2,1,rank);
+  }
+
+  // 6. Purple Independent: `pre-emptive` claims (0,1), (1,1), (2,1) as Rank-1 allied pawns (B2 Rank 2 when Mastered).
+  if(has('pre-emptive')){
+    upgradeAlliedPawn(0,1,1);
+    upgradeAlliedPawn(1,1,mastered('pre-emptive')?2:1);
+    upgradeAlliedPawn(2,1,1);
+  }
+
+  // 7. Yellow Command: `steal` draws 1 extra card (2 if Mastered and deck has cards).
+  if(has('steal')){
+    const draws=mastered('steal')?2:1;
+    for(let i=0;i<draws&&game.decks[0].length>0;i++){
+      game.hands[0].push(game.decks[0].shift()!);
     }
   }
 
-  // 5. Yellow Command: `steal` draws 1 extra card from player's remaining deck.
-  if(has('steal')&&game.decks[0].length>0){
-    const drawn=game.decks[0].shift()!;
-    game.hands[0].push(drawn);
-  }
-
-  // 6. Yellow Command: `morph` adds a versatile Moogle token (#1092) into hand.
+  // 8. Yellow Command: `morph` adds a versatile Moogle token (#1092) into hand (2 if Mastered).
   if(has('morph')&&byId.has(1092)){
     game.hands[0].push(1092);
+    if(mastered('morph'))game.hands[0].push(1092);
   }
 
-  // 7. Red Summon Materia: conjure signature FF7 Summons straight into the opening hand.
+  // 9. Yellow Command: `mime` adds a copy of the highest-power standard card in your deck into your opening hand!
+  if(has('mime')){
+    const mimed=highestPowerStandardInDeck(run.deck);
+    if(mimed!==null)game.hands[0].push(mimed);
+  }
+
+  // 10. Red Summon Materia: conjure signature FF7 Summons straight into the opening hand.
   if(has('ifrit')&&byId.has(95)){
     game.hands[0].push(95);
   }
@@ -691,8 +842,18 @@ export function applyCrawlPostMulligan(game:Game,run:CrawlRunState,_node?:CrawlN
     game.hands[0].push(96);
   }
   if(has('bahamut')){
-    const summonId=(has('magnify')||has('all'))&&byId.has(105)?105:104;
+    const summonId=(has('magnify')||has('all')||has('mega-all')||mastered('bahamut'))&&byId.has(105)?105:104;
     if(byId.has(summonId))game.hands[0].push(summonId);
+  }
+  if(has('odin')){
+    upgradeAlliedPawn(0,0,3);
+    if(byId.has(100))game.hands[0].push(100);
+  }
+  if(has('knights-of-round')){
+    upgradeAlliedPawn(0,0,3);
+    upgradeAlliedPawn(1,0,3);
+    upgradeAlliedPawn(2,0,3);
+    if(byId.has(105))game.hands[0].push(105);
   }
 }
 
@@ -702,6 +863,7 @@ function advanceAfterStageCleared(run:CrawlRunState):CrawlRunState {
       ...run,
       stage:(run.stage+1) as 0|1|2|3|4,
       phase:'map',
+      shopOffers:[],
       pendingCardDraft:[],
       pendingRelicDraft:[],
       pendingRelicAfterCard:false,
@@ -711,10 +873,32 @@ function advanceAfterStageCleared(run:CrawlRunState):CrawlRunState {
   if(run.act<3){
     return {
       ...run,
-      act:(run.act+1) as CrawlAct,
+      act:run.act+1,
       stage:0,
       phase:'map',
       currentNodeId:null,
+      shopOffers:[],
+      pendingCardDraft:[],
+      pendingRelicDraft:[],
+      pendingRelicAfterCard:false,
+      activeEventId:null,
+    };
+  }
+  if(run.act>=4){
+    // Endless Abyss: clearing an Endless Act Boss seamlessly loops into the next deeper Act!
+    const nextAct=run.act+1;
+    const nextDepth=(run.endlessDepth??1)+1;
+    const hasNextMap=run.map.some(n=>n.act===nextAct);
+    const nextMap=hasNextMap?run.map:[...run.map,...generateActMap(run.seed,nextAct)];
+    return {
+      ...run,
+      act:nextAct,
+      endlessDepth:nextDepth,
+      stage:0,
+      phase:'map',
+      currentNodeId:null,
+      shopOffers:[],
+      map:nextMap,
       pendingCardDraft:[],
       pendingRelicDraft:[],
       pendingRelicAfterCard:false,
@@ -724,6 +908,7 @@ function advanceAfterStageCleared(run:CrawlRunState):CrawlRunState {
   return {
     ...run,
     phase:'victory',
+    shopOffers:[],
     pendingCardDraft:[],
     pendingRelicDraft:[],
     pendingRelicAfterCard:false,
@@ -731,7 +916,35 @@ function advanceAfterStageCleared(run:CrawlRunState):CrawlRunState {
   };
 }
 
-/** Resolve the finished battle outcome for the active combat node, applying Materia combat/sustain hooks. */
+/** Continue a victorious Act 3 Blood Crawl run into Endless Abyss Mode (Act 4+, Depth 1+), preserving deck, relics, mastery, and GP while restoring full lives. */
+export function enterEndlessAbyss(run:CrawlRunState):CrawlRunState {
+  if(run.phase!=='victory'){
+    throw new Error(`Can only enter Endless Abyss from victory phase (current: "${run.phase}")`);
+  }
+  const nextAct=Math.max(4,run.act+1);
+  const nextDepth=(run.endlessDepth??0)+1;
+  const hasNextMap=run.map.some(n=>n.act===nextAct);
+  const nextMap=hasNextMap?run.map:[...run.map,...generateActMap(run.seed,nextAct)];
+
+  return {
+    ...run,
+    act:nextAct,
+    endlessDepth:nextDepth,
+    stage:0,
+    phase:'map',
+    lives:run.maxLives,
+    phoenixUsed:false,
+    currentNodeId:null,
+    shopOffers:[],
+    map:nextMap,
+    pendingCardDraft:[],
+    pendingRelicDraft:[],
+    pendingRelicAfterCard:false,
+    activeEventId:null,
+  };
+}
+
+/** Resolve the finished battle outcome for the active combat node, applying Materia combat/sustain/mastery hooks. */
 export function resolveCrawlBattleResult(
   run:CrawlRunState,
   battleOutcome:{readonly winner:0|1|null;readonly scores:readonly [number,number]},
@@ -741,10 +954,16 @@ export function resolveCrawlBattleResult(
   if(!node)throw new Error('Active crawl node missing');
 
   const has=(id:MateriaId)=>run.relics.includes(id);
+  const mastered=(id:MateriaId)=>Boolean(run.masteredRelics?.includes(id));
+
   const rawP0=Math.max(0,Math.trunc(battleOutcome.scores[0]));
   const rawP1=Math.max(0,Math.trunc(battleOutcome.scores[1]));
-  // `sense` adds +2 tactical score bonus to player total when checking win / tie-breaks.
-  const effectiveP0=rawP0+(has('sense')?2:0);
+
+  let scoreBonus=0;
+  if(has('sense'))scoreBonus+=mastered('sense')?3:2;
+  if(has('exp-plus'))scoreBonus+=mastered('exp-plus')?2:1;
+
+  const effectiveP0=rawP0+scoreBonus;
   const effectiveScores:[number,number]=[effectiveP0,rawP1];
 
   let victory=battleOutcome.winner===0||effectiveP0>rawP1;
@@ -757,7 +976,6 @@ export function resolveCrawlBattleResult(
   const nextBattleIndex=run.battleIndex+1;
 
   if(!victory){
-    // Check Phoenix second-chance resurrection when on final life.
     if(run.lives<=1&&has('phoenix')&&!run.phoenixUsed){
       const survived:CrawlRunState={
         ...run,
@@ -804,17 +1022,21 @@ export function resolveCrawlBattleResult(
     };
   }
 
-  // Victory! Compute GP reward, HP-Absorb sustain, and draft offers.
+  // Victory! Compute GP reward (including Mastered bonuses), HP-Absorb sustain, and draft offers.
   let goldEarned=node.kind==='boss'?90:node.kind==='elite'?65:40;
-  if(has('sense'))goldEarned+=15;
-  if(has('steal'))goldEarned+=20;
-  if(has('luck-plus'))goldEarned+=35;
+  if(run.act>=4)goldEarned+=25;
+  if(has('sense'))goldEarned+=mastered('sense')?35:15;
+  if(has('steal'))goldEarned+=mastered('steal')?40:20;
+  if(has('luck-plus'))goldEarned+=mastered('luck-plus')?55:35;
+  if(has('w-item'))goldEarned+=mastered('w-item')?60:40;
+  if(has('exp-plus'))goldEarned+=mastered('exp-plus')?55:35;
 
   const margin=Math.max(0,effectiveP0-rawP1);
-  const canAbsorb=has('hp-absorb')&&(margin>=10||node.kind==='boss')&&run.lives<run.maxLives;
+  const absorbThreshold=mastered('hp-absorb')?6:10;
+  const canAbsorb=has('hp-absorb')&&(margin>=absorbThreshold||node.kind==='boss')&&run.lives<run.maxLives;
   const nextLives=canAbsorb?Math.min(run.maxLives,run.lives+1):run.lives;
 
-  // Clearing Act 3 Stage 4 Boss (Shadowblood Queen) finishes the entire Blood Crawl in victory!
+  // Clearing Act 3 Stage 4 Boss (Shadowblood Queen) finishes the main 3-Act campaign in victory!
   if(node.act===3&&node.stage===4&&node.kind==='boss'){
     const wonRun:CrawlRunState={
       ...run,
@@ -949,6 +1171,40 @@ export function applyRelicDraftChoice(
   });
 }
 
+/** Master an owned Lv.1 Materia to Lv.2 ★ at a Campfire for 90 GP without consuming the campfire's rest/draft action. */
+export function masterMateriaAtCampfire(run:CrawlRunState,materiaId:MateriaId):CrawlRunState {
+  if(run.phase!=='campfire')throw new Error(`Cannot master Materia outside campfire phase (current: "${run.phase}")`);
+  if(!run.relics.includes(materiaId))throw new Error(`Materia "${materiaId}" is not owned`);
+  const mastered=run.masteredRelics??[];
+  if(mastered.includes(materiaId))throw new Error(`Materia "${materiaId}" is already mastered`);
+  if(run.gold<MATERIA_MASTER_COST){
+    throw new Error(`Insufficient GP to master Materia (need ${MATERIA_MASTER_COST}, have ${run.gold})`);
+  }
+  return {
+    ...run,
+    gold:run.gold-MATERIA_MASTER_COST,
+    masteredRelics:[...mastered,materiaId],
+  };
+}
+
+/** Purchase one of the deterministic GP-priced Materia Relics offered at a Campfire shop without leaving campfire phase. */
+export function buyCampfireShopRelic(run:CrawlRunState,materiaId:MateriaId):CrawlRunState {
+  if(run.phase!=='campfire')throw new Error(`Cannot buy shop Materia outside campfire phase (current: "${run.phase}")`);
+  const offers=run.shopOffers??[];
+  const offer=offers.find(o=>o.materiaId===materiaId);
+  if(!offer)throw new Error(`Materia "${materiaId}" is not offered in this campfire shop`);
+  if(run.relics.includes(materiaId))throw new Error(`Materia "${materiaId}" is already owned`);
+  if(run.gold<offer.cost){
+    throw new Error(`Insufficient GP to buy "${materiaId}" (need ${offer.cost}, have ${run.gold})`);
+  }
+  return {
+    ...run,
+    gold:run.gold-offer.cost,
+    relics:[...run.relics,materiaId],
+    shopOffers:offers.filter(o=>o.materiaId!==materiaId),
+  };
+}
+
 /** Resolve a Campfire node choice: 'rest' (+1 Life), 'upgrade-pack' (high-rarity Card Swap Draft), or 'attune' (100 GP -> random Materia, else +50 GP). */
 export function resolveCampfireChoice(
   run:CrawlRunState,
@@ -967,12 +1223,12 @@ export function resolveCampfireChoice(
     return {
       ...run,
       phase:'reward-card',
+      shopOffers:[],
       pendingCardDraft:draft,
       pendingRelicDraft:[],
       pendingRelicAfterCard:false,
     };
   }
-  // 'attune': spend 100 GP for a random unowned Materia if affordable & available; otherwise gain +50 GP.
   const available=draftRelicChoices(run,1,0x44d);
   if(run.gold>=ATTUNE_COST&&available.length>0){
     return advanceAfterStageCleared({
@@ -1058,6 +1314,7 @@ export function emptyCrawlLedger():CrawlLedger {
     runsCleared:0,
     bestHeatCleared:-1,
     bestActReached:0,
+    bestEndlessDepth:0,
     relicsUnlocked:[],
     history:[],
   };
@@ -1077,7 +1334,8 @@ export function recordCrawlStartInLedger(ledger:CrawlLedger,run:CrawlRunState):C
   return {
     ...ledger,
     runsStarted:ledger.runsStarted+1,
-    bestActReached:Math.max(ledger.bestActReached,run.act) as 0|1|2|3,
+    bestActReached:Math.max(ledger.bestActReached,run.act),
+    bestEndlessDepth:Math.max(ledger.bestEndlessDepth??0,run.endlessDepth??0),
     relicsUnlocked:[...relics],
   };
 }
@@ -1092,6 +1350,7 @@ export function finalizeCrawlRunIntoLedger(
     throw new Error(`Cannot finalize crawl run in phase "${run.phase}"`);
   }
   const victory=run.phase==='victory';
+  const depth=Math.max(0,run.endlessDepth??0);
   const relics=new Set<MateriaId>([...ledger.relicsUnlocked,...run.relics]);
   const entry:CrawlHistoryEntry={
     id:run.id,
@@ -1101,6 +1360,7 @@ export function finalizeCrawlRunIntoLedger(
     outcome:victory?'victory':'defeat',
     actReached:run.act,
     stageReached:run.stage,
+    endlessDepth:depth,
     relics:[...run.relics],
     finishedAt,
   };
@@ -1108,17 +1368,18 @@ export function finalizeCrawlRunIntoLedger(
     runsStarted:Math.max(ledger.runsStarted,ledger.history.length+1),
     runsCleared:ledger.runsCleared+(victory?1:0),
     bestHeatCleared:victory?Math.max(ledger.bestHeatCleared,run.heat):ledger.bestHeatCleared,
-    bestActReached:Math.max(ledger.bestActReached,run.act) as 0|1|2|3,
+    bestActReached:Math.max(ledger.bestActReached,run.act),
+    bestEndlessDepth:Math.max(ledger.bestEndlessDepth??0,depth),
     relicsUnlocked:[...relics],
     history:[entry,...ledger.history].slice(0,MAX_HISTORY_ENTRIES),
   };
 }
 
-// --- Safe Local Storage Persistence ---
+// --- Safe Local Storage Persistence (100% Backward Compatible with v1 saves) ---
 
 const isObject=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const isHeat=(v:unknown):v is CrawlHeat=>v===0||v===1||v===2||v===3;
-const isAct=(v:unknown):v is CrawlAct=>v===1||v===2||v===3;
+const isAct=(v:unknown):v is CrawlAct=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=1&&v<=999;
 const isStage=(v:unknown):v is 0|1|2|3|4=>v===0||v===1||v===2||v===3||v===4;
 const isArchetype=(v:unknown):v is CrawlArchetypeId=>v==='balanced'||v==='enhance'||v==='destroy';
 const isPhase=(v:unknown):v is CrawlPhase=>
@@ -1136,7 +1397,7 @@ function sanitizeRun(raw:unknown):CrawlRunState|null {
   const maxLives=parseIntRange(raw.maxLives,1,5);
   const lives=maxLives===null?null:parseIntRange(raw.lives,0,maxLives);
   const gold=parseIntRange(raw.gold,0,999_999);
-  const battleIndex=parseIntRange(raw.battleIndex,0,999);
+  const battleIndex=parseIntRange(raw.battleIndex,0,9999);
   if(maxLives===null||lives===null||gold===null||battleIndex===null||typeof raw.phoenixUsed!=='boolean')return null;
 
   if(!Array.isArray(raw.deck)||!raw.deck.every(n=>typeof n==='number'&&Number.isInteger(n)))return null;
@@ -1148,7 +1409,32 @@ function sanitizeRun(raw:unknown):CrawlRunState|null {
     if(isMateriaId(item)&&!relics.includes(item))relics.push(item);
   }
 
-  const map=generateFullMap(seed);
+  // Backward-compatible optional v1.6 fields: masteredRelics, shopOffers, endlessDepth.
+  const masteredRelics:MateriaId[]=[];
+  if(Array.isArray(raw.masteredRelics)){
+    for(const item of raw.masteredRelics){
+      if(isMateriaId(item)&&relics.includes(item)&&!masteredRelics.includes(item)){
+        masteredRelics.push(item);
+      }
+    }
+  }
+
+  const shopOffers:CrawlShopOffer[]=[];
+  if(Array.isArray(raw.shopOffers)){
+    for(const item of raw.shopOffers){
+      if(!isObject(item)||item.kind!=='relic'||!isMateriaId(item.materiaId))continue;
+      const cost=parseIntRange(item.cost,0,9999);
+      if(cost===null)continue;
+      shopOffers.push({kind:'relic',materiaId:item.materiaId,cost});
+    }
+  }
+
+  const defaultDepth=raw.act>=4?raw.act-3:0;
+  const endlessDepth=raw.endlessDepth===undefined
+    ?defaultDepth
+    :(parseIntRange(raw.endlessDepth,0,999)??defaultDepth);
+
+  const map=generateMapUpToAct(seed,Math.max(3,raw.act));
   const validNodeIds=new Set(map.map(n=>n.id));
   const currentNodeId=raw.currentNodeId===null?null
     :typeof raw.currentNodeId==='string'&&validNodeIds.has(raw.currentNodeId)?raw.currentNodeId:null;
@@ -1176,6 +1462,9 @@ function sanitizeRun(raw:unknown):CrawlRunState|null {
     gold,
     deck:[...(raw.deck as number[])],
     relics,
+    masteredRelics,
+    shopOffers,
+    endlessDepth,
     phoenixUsed:raw.phoenixUsed,
     map,
     currentNodeId,
@@ -1194,7 +1483,8 @@ function sanitizeLedger(raw:unknown):CrawlLedger {
   const runsStarted=parseIntRange(raw.runsStarted,0,999_999)??0;
   const runsCleared=parseIntRange(raw.runsCleared,0,999_999)??0;
   const bestHeatCleared=parseIntRange(raw.bestHeatCleared,-1,3)??-1;
-  const bestActReached=(parseIntRange(raw.bestActReached,0,3)??0) as 0|1|2|3;
+  const bestActReached=parseIntRange(raw.bestActReached,0,999)??0;
+  const bestEndlessDepth=parseIntRange(raw.bestEndlessDepth,0,999)??0;
   const relicsUnlocked:MateriaId[]=[];
   if(Array.isArray(raw.relicsUnlocked)){
     for(const r of raw.relicsUnlocked){
@@ -1213,6 +1503,7 @@ function sanitizeLedger(raw:unknown):CrawlLedger {
         ||stageReached===null||typeof item.finishedAt!=='string'
       )continue;
       const relics=Array.isArray(item.relics)?item.relics.filter(isMateriaId):[];
+      const entryDepth=parseIntRange(item.endlessDepth,0,999)??(item.actReached>=4?item.actReached-3:0);
       history.push({
         id:item.id,
         seed,
@@ -1221,12 +1512,13 @@ function sanitizeLedger(raw:unknown):CrawlLedger {
         outcome:item.outcome,
         actReached:item.actReached,
         stageReached,
+        endlessDepth:entryDepth,
         relics,
         finishedAt:item.finishedAt,
       });
     }
   }
-  return {runsStarted,runsCleared,bestHeatCleared,bestActReached,relicsUnlocked,history};
+  return {runsStarted,runsCleared,bestHeatCleared,bestActReached,bestEndlessDepth,relicsUnlocked,history};
 }
 
 function sanitizeCrawlStore(parsed:unknown):CrawlStore|null {

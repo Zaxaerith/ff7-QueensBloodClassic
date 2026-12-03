@@ -2,13 +2,14 @@
 
 [简体中文](README.zh-CN.md)
 
-An unofficial, open-source single-player card game inspired by Queen’s Blood. Version **1.5.0** provides the expanded Classic candidate experience.
+An unofficial, open-source single-player card game inspired by Queen’s Blood. Version **1.6.0** provides the expanded Classic candidate experience.
 
 ## Features
 
+- Blood Crawl 2.0: a three-act branching Mako map, 30 five-color Materia Relics with Mastering upgrades, Mako Gil Shop, Heat 0–3, Endless Abyss mode, card and relic drafts, Campfires, and Gold Saucer events.
+- AI Replay Coach (`replay-coach.ts`): move-by-move win-probability/eval curve, blunder & missed-lethal detection, and counterfactual best-move recommendations inside Replay.
 - Daily Blood Trial (seeded daily modifier match with streak tracking) and an Interactive 4-Lesson Tutorial (`tutorial.ts`).
 - 40-Trophy Achievement Showcase with a Platinum trophy, retroactive synchronization, live unlock toasts, and 17 Honor Appearances (4 defaults + 13 unlockable card backs, tables, frames, and emblems with pure-CSS FrameUI v3 styles and optional local pixel textures).
-- Blood Crawl: a three-act branching Mako map, 20 five-color Materia Relics, Heat 0–3, card and relic drafts, Campfires and Gold Saucer events.
 
 - A 3×5 board, 145 numbered card definitions, 21 derived cards, 8 archetype preset decks, Deck Builder rank curve & mechanic analysis, compact `QBC1-` deck share codes, and Card Detail Parent ↔ Generated Token live preview links.
 - Three Bot difficulty levels, all 33 World Tour challengers across 9 regions (including the 6 Keepers of the Cruor, with a Region Filter bar), Blood Hunter Rank 1–12 progression, the Shadowblood Queen, and keyboard or gamepad controls.

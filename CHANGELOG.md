@@ -2,6 +2,12 @@
 
 This file tracks user-facing project state. Internal cleanup and unpublished source preparation do not change the released game.
 
+## v1.6.0 — 2026-12-03
+
+- Upgraded Blood Crawl to 2.0 with 30 Materia Relics, Materia Mastering upgrades, Mako Gil Shop, and Endless Abyss mode.
+- Added AI Replay Coach (`replay-coach.ts`) with move-by-move eval curve, blunder & missed-lethal detection, and best-move recommendations.
+- 升级 Blood Crawl 2.0（30 种魔晶石、精通升级、魔晄商店与无尽深渊模式），并新增 AI 复盘教练。
+
 ## v1.5.0 — 2026-12-01
 
 - Added 13 unlockable Honor Appearances (card backs, tables, frames, and emblems) with pure-CSS FrameUI v3 styles, optional 13-texture local pixel pack (`tools/honor-appearance.py`), and 11-locale localization.

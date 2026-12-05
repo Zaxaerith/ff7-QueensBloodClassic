@@ -2,6 +2,12 @@
 
 This file tracks user-facing project state. Internal cleanup and unpublished source preparation do not change the released game.
 
+## v1.7.0 — 2026-12-05
+
+- Added Arena Draft mode (`arena-draft.ts`): 15-pick 3-choice draft for a 7-win / 3-loss run against escalating opponents.
+- Added Custom Match Mutators (`custom-rules.ts`) with 11-locale labels and match-flow integration.
+- 新增竞技场 15 轮选秀 7 胜模式与自定义对局规则词缀。
+
 ## v1.6.0 — 2026-12-03
 
 - Upgraded Blood Crawl to 2.0 with 30 Materia Relics, Materia Mastering upgrades, Mako Gil Shop, and Endless Abyss mode.

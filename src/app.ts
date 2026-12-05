@@ -23,6 +23,7 @@ import {mountGoldSaucer} from './ui-gold-saucer.js';
 import {mountTournament} from './ui-tournament.js';
 import {mountRoguelike} from './ui-roguelike.js';
 import {mountDaily} from './ui-daily.js';
+import {mountArena,mountCustomRulesBox} from './ui-arena.js';
 import {mountTutorial} from './ui-tutorial.js';
 import {mountTrophies} from './ui-trophies.js';
 import {createHonorAppearanceStore, type HonorLoadout} from './honor-appearance.js';
@@ -40,8 +41,8 @@ import {$,element,button,options,initDialog,openDialog,closeDialog,notice,downlo
 import {startMatch,rulesLabel,type MatchSettings} from './match-flow.js';
 import {createAudioController} from './audio-controller.js';
 
-type Route='home'|'prepare'|'game'|'decks'|'collection'|'records'|'config'|'replay'|'carnival'|'gold-saucer'|'tournament'|'crawl'|'daily';
-const routes:Route[]=['home','prepare','game','decks','collection','records','config','replay','carnival','gold-saucer','tournament','crawl','daily'];
+type Route='home'|'prepare'|'game'|'decks'|'collection'|'records'|'config'|'replay'|'carnival'|'gold-saucer'|'tournament'|'crawl'|'daily'|'arena';
+const routes:Route[]=['home','prepare','game','decks','collection','records','config','replay','carnival','gold-saucer','tournament','crawl','daily','arena'];
 let route:Route='home',resolveVisual=getCardVisual,entries=libraryEntries(null),storage:StoragePort|null=null;
 let deckReturn:'home'|'prepare'='home';
 let replayReturnId:string|undefined;
@@ -179,6 +180,8 @@ const library=mountLibrary({
 const audio=createAudioController();
 let roguelike:ReturnType<typeof mountRoguelike>|undefined;
 let daily:ReturnType<typeof mountDaily>|undefined;
+let arena:ReturnType<typeof mountArena>|undefined;
+const customRulesBox=mountCustomRulesBox($('customRulesBox'));
 const getCrawlLedger=()=>roguelike?.ledger()??readCrawlStore(storage).data.ledger;
 const getDailySummary=()=>daily?.summary()??dailySummary(readDailyStore(storage).data);
 function updateDailyNavBadge(){
@@ -354,6 +357,7 @@ function navigate(next:Route){
   if(route==='tournament'&&next!=='tournament')tournament?.leave();
   if(route==='crawl'&&next!=='crawl')roguelike?.leave();
   if(route==='daily'&&next!=='daily')daily?.leave();
+  if(route==='arena'&&next!=='arena')arena?.leave();
   if(route==='replay'&&next!=='replay')replay.cancel();
   if(route==='game'&&next!=='game')match.pause();
   if(next==='decks'&&route!=='decks')deckReturn=route==='prepare'?'prepare':'home';
@@ -428,6 +432,15 @@ function navigate(next:Route){
     });
     daily.showLobby();
     paintHonor(honorAppearance.getEquipped());
+  }else if(next==='arena'){
+    arena??=mountArena($('view-arena'),{
+      visual:id=>resolveVisual(id),
+      showCard:library.showCard,
+      storage,
+      audio:{controller:audio,visible:()=>route==='arena'&&!document.hidden},
+      onMatchCompleted:(game,ctx)=>{trophies.evaluateMatch(game,ctx);},
+    });
+    arena.showHub();
   }else if(next==='home')challenge.focus();
   else if(next==='prepare'){
     const start=$<HTMLButtonElement>('startGame');
@@ -531,6 +544,8 @@ function refreshLocalizedPage(){
   if(route==='tournament')tournament?.localize();
   if(route==='crawl')roguelike?.localize();
   if(route==='daily')daily?.localize();
+  if(route==='arena')arena?.localize();
+  customRulesBox.localize();
   tutorial.renderHomeCallout($('tutorialCallout'));
   updateDailyNavBadge();
   updateBloodRankBadge();
@@ -551,6 +566,7 @@ $('startGame').onclick=()=>{
   const npc=challenge.opponent();
   const settings:MatchSettings={deck:selectedDeck.cards,seed,difficulty:$<HTMLSelectElement>('difficulty').value as MatchSettings['difficulty'],first:$<HTMLSelectElement>('firstPlayer').value as MatchSettings['first']};
   if(npc)settings.opponent={npcId:npc.id,deck:npc.deck};
+  if(customRulesBox.get().length)settings.customRules=[...customRulesBox.get()];
   try{startMatch(settings);if(match.unfinished()||slotPresent){
     const content=element('div'),failure=element('p','warning');
     failure.setAttribute('role','alert');

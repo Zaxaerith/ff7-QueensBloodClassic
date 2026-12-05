@@ -1,0 +1,220 @@
+/* FrameUI v3 · Arena Draft (竞技场选牌) + Custom Match Mutators drawer.
+   Cobalt-indigo windows, silver bevels, Mako-teal and gold accents.
+   Zero inline data:image/ URIs. Battle-stage classes are shared with roguelike.css. */
+
+/* ------------------------------------------------------------------ */
+/* 1. Draft stage                                                      */
+/* ------------------------------------------------------------------ */
+.arena-draft-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 52rem) {
+  .arena-draft-layout { grid-template-columns: minmax(0, 1fr); }
+}
+.arena-draft-main { display: grid; gap: 10px; }
+.arena-offers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 40rem) {
+  .arena-offers { grid-template-columns: minmax(0, 1fr); }
+}
+.arena-offer {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 8px;
+  border: 1px solid rgba(142, 168, 224, .55);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(20, 30, 96, .85), rgba(6, 12, 48, .9));
+  box-shadow: inset 0 0 0 1px #031030;
+}
+.arena-offer:hover,
+.arena-offer:focus-within {
+  border-color: #f6d56a;
+  box-shadow: inset 0 0 0 1px #031030, 0 0 14px rgba(246, 213, 106, .45);
+}
+.arena-offer-abilities { margin: 0; font-size: .82rem; line-height: 1.4; }
+
+.arena-deck-sidebar {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  position: sticky;
+  top: 8px;
+}
+.arena-deck-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 14rem;
+  overflow: auto;
+}
+.arena-deck-chip {
+  padding: 1px 7px;
+  border: 1px solid rgba(142, 168, 224, .5);
+  border-radius: 3px;
+  background: rgba(6, 16, 52, .85);
+  font-size: .74rem;
+  color: #dce6ff;
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Gauntlet: win pips, strike markers, log                          */
+/* ------------------------------------------------------------------ */
+.arena-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.arena-pip-row { display: inline-flex; gap: 5px; align-items: center; }
+.arena-pip {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #8ea8e0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #16255f, #060d2c);
+}
+.arena-pip.is-won {
+  border-color: #8a6a12;
+  background: radial-gradient(circle at 35% 30%, #fff2a8, #e0a92c 70%);
+  box-shadow: 0 0 8px rgba(246, 213, 106, .8);
+}
+.arena-strike {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #6a4a58;
+  border-radius: 3px;
+  color: transparent;
+  font-size: .7rem;
+  line-height: 1;
+  background: rgba(40, 8, 24, .6);
+}
+.arena-strike.is-struck {
+  border-color: #ff6b6b;
+  color: #ff9a9a;
+  background: rgba(120, 16, 40, .75);
+}
+.arena-next-opponent { margin: 6px 0; color: #cffcf2; }
+.arena-fight-btn { min-width: 12rem; font-weight: 700; }
+.arena-match-log {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: .85rem;
+}
+.arena-log-row--victory { color: #9cf0c8; }
+.arena-log-row--defeat { color: #ff9a9a; }
+.arena-log-row--draw { color: #c4d4f5; }
+
+/* ------------------------------------------------------------------ */
+/* 3. Tier medals & Crown celebration                                  */
+/* ------------------------------------------------------------------ */
+.arena-medal {
+  display: inline-block;
+  padding: 2px 12px;
+  border: 1px solid #8ea8e0;
+  border-radius: 999px;
+  background: linear-gradient(#2b3d8a, #0c1650);
+  color: #e8efff;
+  font-weight: 700;
+}
+.arena-medal--sm { padding: 0 8px; font-size: .78rem; }
+.arena-medal--lg { padding: 6px 28px; font-size: 1.3rem; letter-spacing: .06em; }
+.arena-medal[data-tier="bronze"], [data-tier="bronze"] > .arena-medal { border-color: #b9783d; background: linear-gradient(#d49a5c, #7a4719); color: #2a1604; }
+.arena-medal[data-tier="silver"], [data-tier="silver"] > .arena-medal { border-color: #dfe6f3; background: linear-gradient(#f4f7fd, #9aa8c4); color: #14203f; }
+.arena-medal[data-tier="gold"], [data-tier="gold"] > .arena-medal { border-color: #8a6a12; background: linear-gradient(#fff2a8, #e0a92c); color: #3a2800; }
+.arena-medal[data-tier="crown"], [data-tier="crown"] > .arena-medal {
+  border-color: #fff2a8;
+  background: linear-gradient(115deg, #fff2a8, #e0a92c 40%, #4ef2d2 100%);
+  color: #1f1400;
+  box-shadow: 0 0 18px rgba(246, 213, 106, .9);
+}
+.arena-end--crown {
+  border: 1px solid #f6d56a;
+  border-radius: 3px;
+  background: radial-gradient(circle at 50% 0, rgba(246, 213, 106, .28), rgba(6, 16, 52, .9) 70%);
+  box-shadow: 0 0 22px rgba(246, 213, 106, .5);
+}
+.arena-crown-banner {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffeaa0;
+  animation: arena-crown-glow 2.2s ease-in-out infinite alternate;
+}
+@keyframes arena-crown-glow {
+  from { text-shadow: 0 0 4px rgba(246, 213, 106, .4); }
+  to { text-shadow: 0 0 16px rgba(246, 213, 106, .95); }
+}
+:root[data-reduce-motion="true"] .arena-crown-banner { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .arena-crown-banner { animation: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Hub: history                                                     */
+/* ------------------------------------------------------------------ */
+.arena-history { display: grid; gap: 6px; padding: 10px 12px; }
+.arena-history-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.arena-history-row { display: flex; align-items: center; gap: 10px; }
+
+/* ------------------------------------------------------------------ */
+/* 5. Custom Match Mutators drawer (#view-prepare) & game badges       */
+/* ------------------------------------------------------------------ */
+.custom-rules-box {
+  margin-top: 8px;
+  border: 1px solid rgba(142, 168, 224, .5);
+  border-radius: 3px;
+  background: rgba(6, 16, 52, .72);
+}
+.custom-rules-box > summary {
+  cursor: pointer;
+  padding: 8px 12px;
+  font-weight: 700;
+  color: #cffcf2;
+}
+.custom-rules-box[open] > summary { border-bottom: 1px solid rgba(142, 168, 224, .35); }
+.custom-rules-presets { padding: 8px 12px 0; flex-wrap: wrap; }
+.custom-rules-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 6px 12px;
+  padding: 8px 12px 12px;
+}
+.custom-rule-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+.custom-rule-copy { display: grid; gap: 1px; }
+.custom-rule-copy small { font-size: .74rem; line-height: 1.35; }
+
+.custom-rules-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.custom-rules-badges[hidden] { display: none; }
+.custom-rule-pill {
+  padding: 1px 9px;
+  border: 1px solid #f6d56a;
+  border-radius: 999px;
+  background: linear-gradient(#27358c, #0c1650);
+  color: #ffeaa0;
+  font-size: .76rem;
+  font-weight: 700;
+}

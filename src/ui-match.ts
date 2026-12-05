@@ -18,6 +18,8 @@ import {mountBackgroundPicker} from './ui-background.js';
 import {saveMatch,type SavedMatch,type restoreMatch} from './match-archive.js';
 import {MatchPresentation,publicMatch,presentationEventLabel} from './match-presentation.js';
 import {batchLegendaryVfx,effectText} from './match-effects.js';
+import {applyCustomRulesPostMulligan,normalizeCustomRules} from './custom-rules.js';
+import {customRuleText} from './i18n/custom-rules-i18n.js';
 import {mountHandFocus} from './ui-hand-focus.js';
 import {applyMovePreviewOverlay,createResultBanterBlock,isBanterEnabled,mountClassicBanter,mountMatchFeedback} from './ui-match-feedback.js';
 import {mountMatchInput} from './input/match-input.js';
@@ -95,6 +97,15 @@ export function mountMatch(hooks:MatchHooks){
   aimLayer.setAttribute('aria-hidden','true');aimLayer.append(ghost);table.append(aimLayer);ghost.hidden=true;
   let ghostCard:Card|undefined,ghostLocale=getLocale();
   let boardSignature='',handSignature='';
+  const ruleBar=element('div','custom-rules-badges');ruleBar.id='customRulesBadges';ruleBar.hidden=true;ruleBar.setAttribute('role','group');table.parentElement!.append(ruleBar);
+  let ruleSignature='';
+  function renderRuleBadges(){
+    const rules=normalizeCustomRules(activeSettings?.customRules??[]),locale=getLocale(),signature=rules.join(',')+'|'+locale;
+    if(signature===ruleSignature)return;ruleSignature=signature;
+    ruleBar.hidden=!rules.length;
+    ruleBar.setAttribute('aria-label',t('customRulesMutators'));
+    ruleBar.replaceChildren(...rules.map(id=>{const pill=element('span','custom-rule-pill',customRuleText(locale,id).name);pill.dataset.rule=id;pill.title=customRuleText(locale,id).description;return pill;}));
+  }
   const warning=element('p','match-storage-warning');warning.hidden=true;warning.setAttribute('role','alert');table.parentElement!.append(warning);
   const currentSave=()=>saveMatch(game!,activeSettings,deckName,matchId);
   function defaultBackground(opponentId?:string){
@@ -362,6 +373,7 @@ export function mountMatch(hooks:MatchHooks){
     const feedback=card&&target!==null?(pending?placementFeedback(card,pending):t('inputPlacementBlocked')):lastMessage;
     $('feedback').textContent=feedback;$('feedback').title=feedback;
     warning.textContent=presentation.issue||saveIssue;warning.hidden=!warning.textContent;
+    renderRuleBadges();
   }
   function pause(){banter.hide();presentation.pause();target=null;selected=null;focusedCard=null;inspect(null);}
   function start(settings:MatchSettings,name:string):string|null {
@@ -397,7 +409,9 @@ export function mountMatch(hooks:MatchHooks){
   function exportCurrent(){if(game)downloadJson(exportReplay(game),`queens-blood-${game.replay.seed}.json`);}
   function confirmMulligan(){
     if(!game||!presentation.canMulligan)return;
-    if(presentation.commitPlayer(()=>{if(!game!.mulliganDone[0])mulligan(game!,0,[...selectedMulligan].sort((a,b)=>a-b));if(!game!.mulliganDone[1])mulligan(game!,1,[]);},true)){
+    if(presentation.commitPlayer(()=>{if(!game!.mulliganDone[0])mulligan(game!,0,[...selectedMulligan].sort((a,b)=>a-b));if(!game!.mulliganDone[1])mulligan(game!,1,[]);
+      if(activeSettings.customRules?.length&&game!.phase==='playing')applyCustomRulesPostMulligan(game!,activeSettings.customRules,activeSettings.seed);
+    },true)){
       playSfx('confirm');
       selectedMulligan.clear();selected=null;focusedCard=null;target=null;render();
     }

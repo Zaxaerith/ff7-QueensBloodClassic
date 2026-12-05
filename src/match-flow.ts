@@ -4,12 +4,15 @@ import {createGame,createPosition,seededRng,scoreBreakdown,LEGACY_RULES_VERSION,
 import {byId} from './cards.js';
 import {createBossOpeningPosition,findBossChallenger} from './boss-challengers.js';
 import type {BotDifficulty} from './bot.js';
+import type {CustomRuleId} from './custom-rules.js';
 export interface MatchSettings {
   deck: readonly number[];
   seed: number;
   difficulty: BotDifficulty;
   first: 'player'|'computer'|'seeded';
   opponent?: {npcId:string;deck:readonly number[]};
+  /** Optional v1.7 Custom Match Mutators; omitted or empty means Standard rules. */
+  customRules?: readonly CustomRuleId[];
 }
 export function rulesLabel(version:RulesVersion):string {
   return version===LEGACY_RULES_VERSION?t("legacyRulesDrawAfterPlaying"):t("drawAtTurnStart");

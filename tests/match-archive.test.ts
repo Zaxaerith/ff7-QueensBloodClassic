@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {startMatch,type MatchSettings} from '../src/match-flow.js';
 import {mulligan,play,pass,legalMoves,createPosition,exportReplay,replayMatch,outcome,type Game} from '../src/engine.js';
 import {starterDeck} from '../src/cards.js';
+import {applyCustomRulesPostMulligan,CUSTOM_RULE_PRESETS,normalizeCustomRules} from '../src/custom-rules.js';
 import {saveMatch,restoreMatch,readActive,writeActive,MatchHistory,ReplayTimeline,checkedReplay,MATCH_KEY,REPLAYS_KEY,RULES_VERSION} from '../src/match-archive.js';
 import {STORAGE,type StoragePort} from '../src/ui-data.js';
 import {QbSession} from '../src/session.js';
@@ -98,4 +99,61 @@ test('live replay cannot enter the completed-only player, and browsing leaves a 
 });
 test('existing QbSession restores the exact same fixture without any CLI protocol changes',()=>{
   const session=new QbSession(),result=session.execute({...fixture,includeState:true});expect(result.ok).toBe(true);expect(result.state).toEqual(finished());
+});
+
+test('custom rules checkpoints (turbo-blitz & mako-shrine) round-trip cleanly during mulligan and mid-match',()=>{
+  // Standard match with empty customRules omits the property for byte-identical legacy JSON.
+  const stdGame=startMatch({...settings,customRules:[]});
+  const stdSave=saveMatch(stdGame,{...settings,customRules:[]},'经典','std-1');
+  expect('customRules' in stdSave.settings).toBe(false);
+
+  for(const preset of ['turbo-blitz','mako-shrine'] as const){
+    const customRules=CUSTOM_RULE_PRESETS[preset];
+    const customSettings:MatchSettings={...settings,seed:909,first:'player',customRules};
+    const game=startMatch(customSettings);
+
+    // 1. Checkpoint during mulligan preserves customRules and exact opening state.
+    const store=new MemoryStore();
+    const mullSave=saveMatch(game,customSettings,'经典',`custom-${preset}-mull`);
+    expect(mullSave.settings.customRules).toEqual(normalizeCustomRules(customRules));
+    expect(writeActive(store,mullSave)).toBeNull();
+    const restoredMull=readActive(store).restored!;
+    expect(restoredMull.game).toEqual(game);
+    expect(restoredMull.save.settings.customRules).toEqual(normalizeCustomRules(customRules));
+
+    // 2. Finish mulligan, apply custom rules, play 2 moves, and checkpoint mid-match!
+    mulligan(game,0,[0]);
+    mulligan(game,1,[]);
+    applyCustomRulesPostMulligan(game,customRules,customSettings.seed);
+
+    if(preset==='turbo-blitz'){
+      expect(game.hands[0]).toHaveLength(6);
+      expect(game.board[0][0].pawns).toBe(2);
+      expect(game.board[1][1].owner).toBe(0);
+    } else {
+      expect(game.board[1][2].tileBonus).toBe(6); // center-crown (+4) + mako-cross (+2)
+    }
+
+    const m0=legalMoves(game,0)[0];
+    play(game,0,m0.handIndex,m0.row,m0.col);
+    const m1=legalMoves(game,1)[0];
+    play(game,1,m1.handIndex,m1.row,m1.col);
+
+    const midSave=saveMatch(game,customSettings,'经典',`custom-${preset}-mid`);
+    expect(writeActive(store,midSave)).toBeNull();
+    const restoredMid=readActive(store).restored!;
+    expect(restoredMid.save.check).toBe(midSave.check);
+    expect(restoredMid.save.settings.customRules).toEqual(normalizeCustomRules(customRules));
+    expect(restoredMid.game).toEqual(game);
+    expect(outcome(restoredMid.game)).toEqual(outcome(game));
+  }
+
+  // Tampering with or dropping customRules fails stateCheck cleanly.
+  const shrineSettings:MatchSettings={...settings,seed:909,first:'player',customRules:CUSTOM_RULE_PRESETS['mako-shrine']};
+  const live=startMatch(shrineSettings);
+  mulligan(live,0,[]);mulligan(live,1,[]);
+  applyCustomRulesPostMulligan(live,shrineSettings.customRules!,shrineSettings.seed);
+  const saved=saveMatch(live,shrineSettings,'经典','tamper-1');
+  expect(()=>restoreMatch({...saved,settings:{...saved.settings,customRules:['unknown-rule' as never]}})).toThrow();
+  expect(()=>restoreMatch({...saved,settings:{...saved.settings,customRules:undefined}})).toThrow();
 });

@@ -1,6 +1,7 @@
 import {t} from './i18n/index.js';
 import {byId} from './cards.js';
-import {exportReplay,replayMatch,replayRulesVersion,TURN_DRAW_RULES_VERSION,outcome,type Game,type Replay,type RulesVersion,type Position,type PositionTile,type Player,type Command,type RuleEvent} from './engine.js';
+import {applyCustomRulesPostMulligan,isCustomRuleId,normalizeCustomRules,type CustomRuleId} from './custom-rules.js';
+import {createGame,createPosition,exportReplay,mulligan,pass,play,replayMatch,replayRulesVersion,TURN_DRAW_RULES_VERSION,outcome,type Game,type Replay,type RulesVersion,type Position,type PositionTile,type Player,type Command,type RuleEvent} from './engine.js';
 import {startMatch,type MatchSettings} from './match-flow.js';
 import {readRecords,STORAGE,type StoragePort,type MatchRecord} from './ui-data.js';
 
@@ -52,9 +53,33 @@ export interface SavedMatch {
   schema:'qbclassic.match';version:1;rulesVersion:RulesVersion;id:string;deckName:string;
   settings:MatchSettings;replay:Replay;phase:Game['phase'];check:string;
 }
+function replayWithCustomRules(replay:Replay,customRules:readonly CustomRuleId[]):Game {
+  if(!customRules.length)return replayMatch(replay);
+  if(replay.version!==1&&replay.version!==2)throw Error('Unsupported replay version');
+  const rules=replayRulesVersion(replay.rulesVersion);
+  const game=replay.version===2?createPosition(replay.position,rules):createGame(replay.decks,replay.seed,replay.firstPlayer,rules);
+  if(game.phase==='playing')applyCustomRulesPostMulligan(game,customRules,replay.seed);
+  for(const command of replay.commands){
+    if(command.type==='mulligan'){
+      mulligan(game,command.player,command.indices);
+      if(game.phase==='playing')applyCustomRulesPostMulligan(game,customRules,replay.seed);
+    } else if(command.type==='play'){
+      play(game,command.player,command.handIndex,command.row,command.col);
+    } else if(command.type==='pass'){
+      pass(game,command.player);
+    } else {
+      throw Error('Unknown replay command');
+    }
+  }
+  return game;
+}
 export function saveMatch(game:Game,settings:MatchSettings,deckName:string,id:string):SavedMatch {
   const replay=exportReplay(game);
-  return {schema:'qbclassic.match',version:1,rulesVersion:replayRulesVersion(replay.rulesVersion),id,deckName,settings:structuredClone(settings),replay,phase:game.phase,check:stateCheck(game)};
+  const savedSettings:MatchSettings=structuredClone(settings);
+  const rules=savedSettings.customRules?.length?normalizeCustomRules(savedSettings.customRules):[];
+  if(rules.length)savedSettings.customRules=rules;
+  else delete savedSettings.customRules;
+  return {schema:'qbclassic.match',version:1,rulesVersion:replayRulesVersion(replay.rulesVersion),id,deckName,settings:savedSettings,replay,phase:game.phase,check:stateCheck(game)};
 }
 export function restoreMatch(value:unknown):{save:SavedMatch;game:Game}{
   requireValue(object(value)&&value.schema==='qbclassic.match'&&value.version===1&&matchesReplayRules(value.replay,value.rulesVersion)&&text(value.id)&&text(value.deckName,40)&&object(value.settings)&&typeof value.check==='string'&&/^[0-9a-f]{8}$/.test(value.check));
@@ -65,6 +90,12 @@ export function restoreMatch(value:unknown):{save:SavedMatch;game:Game}{
   if(s.opponent!==undefined){
     requireValue(object(s.opponent)&&text(s.opponent.npcId,40)&&Array.isArray(s.opponent.deck));
     settings.opponent={npcId:s.opponent.npcId as string,deck:[...s.opponent.deck] as number[]};
+  }
+  let customRules:CustomRuleId[]=[];
+  if(s.customRules!==undefined){
+    requireValue(Array.isArray(s.customRules)&&s.customRules.length<=16&&s.customRules.every(isCustomRuleId));
+    customRules=normalizeCustomRules(s.customRules);
+    if(customRules.length)settings.customRules=customRules;
   }
   const initial=startMatch(settings);
   requireValue(settings.seed===replay.seed);
@@ -79,7 +110,7 @@ export function restoreMatch(value:unknown):{save:SavedMatch;game:Game}{
   } else if(replay.version===1){
     requireValue(JSON.stringify(replay.decks)===JSON.stringify(initial.replay.decks)&&initial.turn===replay.firstPlayer);
   }
-  const game=replayMatch(replay);requireValue(value.phase===game.phase&&value.check===stateCheck(game));
+  const game=replayWithCustomRules(replay,customRules);requireValue(value.phase===game.phase&&value.check===stateCheck(game));
   return {save:saveMatch(game,settings,String(value.deckName),String(value.id)),game};
 }
 export function readActive(storage:StoragePort|null):{present:boolean;restored:ReturnType<typeof restoreMatch>|null;error:string|null}{

@@ -1,12 +1,14 @@
 import {getLocale,localizePage,setLocale,t} from './i18n/index.js';
 import {isLocale,localeLabels,locales,resolveLocale} from './i18n/locales.js';
 import {bloodRankTitle,deckLabel,difficultyName,opponentName,presetName,recordedDeckLabel,seedLabel,survivalChallengeTitle} from './i18n/game-labels.js';
+import {readArenaStore} from './arena-draft.js';
 import {SHADOWBLOOD_QUEEN_ID,shadowbloodQueen} from './boss-challengers.js';
 import {computeCareerCollection,validateCareerDeck} from './career.js';
 import {challengers,findChallenger} from './challengers.js';
 import {replayMatch} from './engine.js';
 import {dailySummary,readDailyStore} from './daily-challenge.js';
 import {goldSaucerChallenges,survivalChallenges} from './gold-saucer-catalog.js';
+import {computeHunterAnalytics,type HunterAnalyticsInput} from './player-analytics.js';
 import {puzzleCatalog} from './puzzle-catalog.js';
 import {readCrawlStore} from './roguelike.js';
 import {getCardVisual} from './visuals.js';
@@ -26,6 +28,7 @@ import {mountDaily} from './ui-daily.js';
 import {mountArena,mountCustomRulesBox} from './ui-arena.js';
 import {mountTutorial} from './ui-tutorial.js';
 import {mountTrophies} from './ui-trophies.js';
+import {copyHunterProfileCard,renderAnalyticsDashboard} from './ui-analytics.js';
 import {createHonorAppearanceStore, type HonorLoadout} from './honor-appearance.js';
 import {loadHonorAppearanceImages} from './honor-appearance-images.js';
 import {openHonorAppearance, paintHonorAppearance} from './ui-honor-appearance.js';
@@ -128,7 +131,16 @@ function openHunterDossier(){
   gsCard.append(medalRow);
 
   grid.append(worldCard,tourneyCard,carnivalCard,gsCard);
-  content.append(crest,grid);
+  const actions=element('div','dossier-actions');
+  const copyCardBtn=button(t('analyticsCopyCard'),()=>{
+    copyHunterProfileCard(computeHunterAnalytics(buildAnalyticsInput()),{
+      returnTo:copyCardBtn,
+      playSfx:cue=>audio.playSfx(cue),
+    });
+  },'primary');
+  copyCardBtn.id='dossierCopyHunterCard';
+  actions.append(copyCardBtn);
+  content.append(crest,grid,actions);
   openDialog(t('bloodRankDossier'),content);
 }
 function updateProgress(updater:(current:PlayerProgress)=>PlayerProgress){
@@ -183,7 +195,22 @@ let daily:ReturnType<typeof mountDaily>|undefined;
 let arena:ReturnType<typeof mountArena>|undefined;
 const customRulesBox=mountCustomRulesBox($('customRulesBox'));
 const getCrawlLedger=()=>roguelike?.ledger()??readCrawlStore(storage).data.ledger;
-const getDailySummary=()=>daily?.summary()??dailySummary(readDailyStore(storage).data);
+const getDailyStore=()=>daily?.store()??readDailyStore(storage).data;
+const getDailySummary=()=>daily?.summary()??dailySummary(getDailyStore());
+function buildAnalyticsInput():HunterAnalyticsInput{
+  const appearances=honorReady?honorAppearance.list():[];
+  return {
+    records:history.records,
+    deckLookup:id=>history.startingDeck(id),
+    progress,
+    trophies:trophies.store(),
+    crawlLedger:getCrawlLedger(),
+    arenaLedger:readArenaStore(storage).data.ledger,
+    dailyStore:getDailyStore(),
+    unlockedAppearances:appearances.filter(row=>row.unlocked).length,
+    totalAppearances:appearances.length,
+  };
+}
 function updateDailyNavBadge(){
   const btn=$('navDaily');
   const streak=getDailySummary().currentStreak;
@@ -459,6 +486,11 @@ function navigate(next:Route){
   window.scrollTo(0,0);
 }
 function renderRecords(){
+  renderAnalyticsDashboard($('recordsAnalyticsHost'),{
+    input:buildAnalyticsInput,
+    showCard:library.showCard,
+    playSfx:cue=>audio.playSfx(cue),
+  });
   const root=$('recordList');root.replaceChildren();
   for(const [index,record] of history.records.entries()){
     const [a,b]=record.scores,row=element('li','record-row'),rules=history.rulesVersion(record.id);

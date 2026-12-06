@@ -1,0 +1,306 @@
+/* FrameUI v3 · Blood Hunter Analytics Dashboard (#recordsAnalyticsHost)
+   Pure CSS FF7 OG royal-blue silver-beveled KPI cards, win-rate bars, and sparkline pips. */
+
+.analytics-host {
+  margin-bottom: 16px;
+}
+
+.analytics-dashboard {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.analytics-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.analytics-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.analytics-title {
+  margin: 0;
+  font: 700 1rem/1.25 var(--qbc-display, var(--qbc-sans));
+  letter-spacing: .06em;
+  color: #fff3c0;
+  text-shadow: 1px 1px 0 #03071b;
+}
+
+.analytics-rank-pill {
+  font-size: .78rem;
+  border-color: rgba(248, 220, 130, .75);
+  color: #fff3c0;
+}
+
+/* ------------------------------------------------------------------ */
+/* 1. Overview KPI Strip                                               */
+/* ------------------------------------------------------------------ */
+.analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.analytics-kpi-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--qbc-steel, #526696);
+  border-radius: 3px;
+  background: linear-gradient(155deg, rgba(18, 44, 124, .92) 0%, rgba(9, 22, 70, .95) 60%, rgba(5, 13, 44, .98) 100%);
+  box-shadow: var(--qbc-bevel-thin), 0 4px 10px rgba(2, 5, 20, .42);
+  text-shadow: 1px 1px 0 #03071b;
+}
+
+.analytics-kpi-label {
+  font-size: .74rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #a9bde8;
+}
+
+.analytics-kpi-value {
+  font: 700 1.3rem/1.15 var(--qbc-display, var(--qbc-sans));
+  font-variant-numeric: tabular-nums;
+  color: #f8fcff;
+}
+
+.analytics-kpi-sub {
+  font-size: .76rem;
+  color: #c5d6f5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pure CSS Horizontal Meter / Win-Rate Bars */
+.analytics-bar-track {
+  height: 7px;
+  margin-top: 4px;
+  border: 1px solid rgba(114, 140, 198, .55);
+  border-radius: 2px;
+  background: #040a24;
+  overflow: hidden;
+}
+
+.analytics-bar-fill {
+  height: 100%;
+  width: var(--bar-pct, 0%);
+  border-radius: 1px;
+  transition: width 220ms ease-out;
+}
+.analytics-bar-fill--mako {
+  background: linear-gradient(90deg, #1aa68a 0%, #4ef2d2 100%);
+}
+.analytics-bar-fill--cobalt {
+  background: linear-gradient(90deg, #2d62d6 0%, #7eb8ff 100%);
+}
+.analytics-bar-fill--gold {
+  background: linear-gradient(90deg, #c68d28 0%, #f8dc82 100%);
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Sections, Sparkline, Deck Bars & Signature Aces                  */
+/* ------------------------------------------------------------------ */
+.analytics-section {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #2c3d74;
+  border-radius: 3px;
+  background: var(--qbc-well, linear-gradient(180deg, #060f34 0%, #040a24 100%));
+  box-shadow: var(--qbc-well-shadow);
+}
+
+.analytics-section-title {
+  margin: 0;
+  font: 700 .8rem/1.2 var(--qbc-display, var(--qbc-sans));
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #c9d6f4;
+  text-shadow: 1px 1px 0 #03071b;
+}
+
+.analytics-empty {
+  margin: 0;
+  font-size: .82rem;
+}
+
+.analytics-sparkline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 40px;
+}
+
+.analytics-pip {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 3px;
+  border: 1px solid rgba(206, 222, 248, .55);
+  font: 700 .78rem/1 var(--qbc-display, var(--qbc-sans));
+  text-shadow: 1px 1px 0 #03071b;
+  cursor: default;
+}
+.analytics-pip[data-outcome="win"] {
+  border-color: #6bf6da;
+  background: linear-gradient(180deg, #1b8c74 0%, #0d4b46 100%);
+  color: #e6fff9;
+  box-shadow: 0 0 8px rgba(78, 242, 210, .26);
+}
+.analytics-pip[data-outcome="loss"] {
+  border-color: #ff8aa0;
+  background: linear-gradient(180deg, #982448 0%, #4b102c 100%);
+  color: #ffe6ec;
+}
+.analytics-pip[data-outcome="draw"] {
+  border-color: #c2d0ea;
+  background: linear-gradient(180deg, #4b5e86 0%, #23304f 100%);
+  color: #edf3ff;
+}
+
+.analytics-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.analytics-deck-list {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.analytics-deck-row {
+  display: grid;
+  gap: 3px;
+}
+
+.analytics-deck-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: .82rem;
+}
+
+.analytics-deck-name {
+  color: #f4f7ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.analytics-deck-wr {
+  color: #a4f6e6;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.analytics-ace-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 8px;
+}
+
+.analytics-ace-chip {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: left;
+  border: 1px solid var(--qbc-steel, #526696);
+  border-radius: 3px;
+  background: linear-gradient(155deg, rgba(22, 54, 148, .92) 0%, rgba(10, 25, 78, .96) 100%);
+  box-shadow: var(--qbc-bevel-thin);
+  color: #f4f7ff;
+  cursor: pointer;
+}
+.analytics-ace-chip:hover {
+  border-color: #f8dc82;
+  background: linear-gradient(155deg, rgba(30, 68, 174, .96) 0%, rgba(14, 34, 102, .98) 100%);
+}
+.analytics-ace-code {
+  font-size: .7rem;
+  font-weight: 700;
+  color: #8fe6d6;
+  font-variant-numeric: tabular-nums;
+}
+.analytics-ace-name {
+  font-size: .84rem;
+  color: #fff4c6;
+}
+.analytics-ace-meta {
+  font-size: .72rem;
+  color: #cddaf6;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. All-Mode Mastery Grid & Copy Dialog                              */
+/* ------------------------------------------------------------------ */
+.analytics-mastery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.analytics-mastery-tile {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid rgba(114, 140, 198, .48);
+  border-radius: 3px;
+  background: rgba(8, 20, 62, .88);
+}
+
+.analytics-mastery-label {
+  font-size: .72rem;
+  color: #a9bde8;
+}
+
+.analytics-mastery-value {
+  font-size: .86rem;
+  color: #f6f8ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-copy-dialog {
+  display: grid;
+  gap: 10px;
+  min-width: min(520px, 84vw);
+}
+.analytics-copy-textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--silver, #dfe8fa);
+  border-radius: 2px;
+  background: #040a24;
+  color: #e4fff8;
+  font: 600 .8rem/1.45 var(--qbc-mono, monospace);
+  resize: vertical;
+}
+
+.dossier-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+:root[data-reduce-motion="true"] .analytics-bar-fill {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .analytics-bar-fill { transition: none; }
+}

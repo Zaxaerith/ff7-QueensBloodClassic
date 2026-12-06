@@ -2,6 +2,12 @@
 
 This file tracks user-facing project state. Internal cleanup and unpublished source preparation do not change the released game.
 
+## v1.8.0 — 2026-12-06
+
+- Added Blood Hunter Analytics Dashboard (`player-analytics.ts`) with career stats, mode win rates, top cards, and a shareable profile card.
+- Added custom match rules persistence to `match-archive.ts` for seamless Continue checkpoint restore.
+- 新增血之猎人数据分析仪表盘、可分享个人名片与自定义规则断点续战恢复。
+
 ## v1.7.0 — 2026-12-05
 
 - Added Arena Draft mode (`arena-draft.ts`): 15-pick 3-choice draft for a 7-win / 3-loss run against escalating opponents.

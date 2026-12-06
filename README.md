@@ -2,10 +2,11 @@
 
 [简体中文](README.zh-CN.md)
 
-An unofficial, open-source single-player card game inspired by Queen’s Blood. Version **1.7.0** provides the expanded Classic candidate experience.
+An unofficial, open-source single-player card game inspired by Queen’s Blood. Version **1.8.0** provides the expanded Classic candidate experience.
 
 ## Features
 
+- Blood Hunter Analytics Dashboard (`player-analytics.ts`): career overview, mode win rates, top signature cards, shareable profile card export, and custom rules checkpoint restore (`match-archive.ts`).
 - Arena Draft mode (`arena-draft.ts`): 15-pick 3-choice draft building a 15-card deck for a 7-win / 3-loss run against escalating opponents.
 - Custom Match Mutators (`custom-rules.ts`): configure custom opening hand/row modifiers and rule mutators for custom single-player matches.
 - Blood Crawl 2.0: a three-act branching Mako map, 30 five-color Materia Relics with Mastering upgrades, Mako Gil Shop, Heat 0–3, Endless Abyss mode, card and relic drafts, Campfires, and Gold Saucer events.

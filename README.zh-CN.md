@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-这是受 Queen’s Blood 启发的非官方开源单机卡牌游戏。当前版本 **1.8.0** 提供扩展后的完整 Classic 候选体验。
+这是受 Queen’s Blood 启发的非官方开源单机卡牌游戏。当前版本 **1.9.0** 提供扩展后的完整 Classic 候选体验。
 
 ## 功能
 
@@ -39,11 +39,11 @@ npm run dev
 
 ## 本地生成并导入私人卡图
 
-请自行准备合法取得的 FF7 Original PC 游戏资源。仓库包含 145 张卡的本地生成器和候选配方，但不含原版游戏档案、提取模型或纹理，也不含生成后的私人卡图。请按[本地生成指南](docs/LOCAL_ART_GENERATOR.md)操作，再将生成的 Art Pack 导入桌面版或浏览器。公开生成器不保证复现任何私人美术收藏中的全部精修细节。
+请自行准备合法取得的 FF7 Original PC 游戏资源。仓库包含 145 张编号牌与 21 张衍生牌（共 166 个 ID）的本地生成路线，但不含原版游戏档案、提取模型或纹理，也不含生成后的私人卡图。已接受的 M9 美术库覆盖全部 166 个 ID，仍为私人资料。其美术来源包含原版游戏资源、相近替代、原版资源与同人原创组件组合，以及同人原创模型；这些图片和源素材均不在本仓库中。请按[本地生成指南](docs/LOCAL_ART_GENERATOR.md)操作，再将你自己生成的 Art Pack 导入桌面版或浏览器。公开生成器不保证复现私人美术库的精修效果。
 
-## Windows 桌面源码
+## Windows 桌面版
 
-仓库包含桌面宿主和[构建说明](desktop/README.md)。本次源码预览不提供通过验收的 Windows 二进制；Windows GUI 人工验收和独立干净虚拟机兼容测试尚未完成。
+仓库包含桌面宿主和[构建说明](desktop/README.md)。云端构建的 Windows 发行包可从 [GitHub Releases](https://github.com/Zaxaerith/ff7-QueensBloodClassic/releases) 下载。已发布构建尚未完成独立干净 Windows 虚拟机兼容认证。
 
 ## 构建与检查
 

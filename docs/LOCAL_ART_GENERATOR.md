@@ -1,6 +1,6 @@
 # Generate a private Art Pack locally
 
-The generator reads only a game-data folder that you select. It does not download FF7 files, scan the computer, modify the installation, or upload the selected files. The project contains all 145 Classic Art recipe routes; this describes generation capability, not completion of every card rule.
+The generator reads only a game-data folder that you select. It does not download FF7 files, scan the computer, modify the installation, or upload the selected files. The public generator contains routes for 145 numbered cards and 21 derived tokens (166 IDs total). This describes local generation capability, not completion of every card rule or reproduction of the private M9 art collection.
 
 ## Requirements and commands
 

@@ -1,8 +1,8 @@
-# Queen’s Blood Classic
+# Queen’s Blood Classic v1.9.0
 
 [简体中文](README.zh-CN.md)
 
-An unofficial, open-source single-player card game inspired by Queen’s Blood. Version **1.8.0** provides the expanded Classic candidate experience.
+An unofficial, open-source single-player card game inspired by Queen’s Blood. Version **1.9.0** provides the expanded Classic candidate experience.
 
 ## Features
 
@@ -39,11 +39,11 @@ Open the local address printed by Vite. The normal Web build works without card 
 
 ## Generate and import private card art
 
-Provide your own lawfully obtained FF7 Original PC game data. The repository includes the local generator and candidate recipes for 145 cards, but no original game archives, extracted models or textures, or generated private card images. Follow the [local generator guide](docs/LOCAL_ART_GENERATOR.md), then import the generated Art Pack in the desktop app or browser. The public generator is not claimed to reproduce every refinement in any private art collection.
+Provide your own lawfully obtained FF7 Original PC game data. The repository includes local generation routes for 145 numbered cards and 21 derived tokens, but no original game archives, extracted models or textures, or generated private card images. The accepted M9 art collection covers all 166 IDs and remains private. Its artwork uses a documented mix of original game resources, close substitutes, original-resource/fan-made combinations, and fan-original models; none of those images or source assets are included here. Follow the [local generator guide](docs/LOCAL_ART_GENERATOR.md), then import your generated Art Pack in the desktop app or browser. The public generator does not claim to reproduce the private collection refinements.
 
-## Windows desktop source
+## Windows desktop
 
-The repository includes the desktop host and build instructions in [desktop/README.md](desktop/README.md). This preview does not provide an accepted Windows binary. Windows GUI acceptance and independent clean-VM compatibility testing are incomplete.
+The repository includes the desktop host and build instructions in [desktop/README.md](desktop/README.md). Cloud-built Windows packages are published on the [GitHub Releases page](https://github.com/Zaxaerith/ff7-QueensBloodClassic/releases). The published build has not received independent clean-VM compatibility certification.
 
 ## Build and checks
 

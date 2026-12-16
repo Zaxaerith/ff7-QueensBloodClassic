@@ -2,6 +2,15 @@
 
 This file tracks user-facing project state. Internal cleanup and unpublished source preparation do not change the released game.
 
+## v1.9.0 — 2026-12-16
+
+- Completed and froze the private M9 Astra art collection: 145 numbered cards and 21 derived cards. The accepted 166-image pack, extracted game resources, and production references are not part of the public source or release assets.
+- Documented the art provenance categories used by the private collection: original FF7 resources, close substitutes, mixes of original resources with fan-made components, and fan-original models. The public generator remains a separate local workflow and does not claim to reproduce the private refinements.
+- Updated the release overview to reflect current 166-card generation, the existing TokenCard, Func, FrameUI, Rule, Music, and 11-locale features. #066 and #134 rule accuracy remains under verification.
+- 完成并冻结 M9 Astra 私人美术库：145 张编号牌与 21 张衍生牌。已接受的 166 张卡图、提取游戏资源及制作参考资料均不包含在公开源码或发行附件中。
+- 说明私人美术库采用的来源类别：FF7 原始资源、相近替代、原始资源与同人原创组件组合，以及同人原创模型。公开生成器仍是独立的本地流程，不承诺复现私人美术精修效果。
+- 更新项目介绍，汇总当前 166 张卡图生成能力、TokenCard、Func、FrameUI、Rule、Music 及 11 种语言功能。#066 与 #134 的原作规则准确性仍待核验。
+
 ## v1.8.0 — 2026-12-06
 
 - Added Blood Hunter Analytics Dashboard (`player-analytics.ts`) with career stats, mode win rates, top cards, and a shareable profile card.

@@ -4,7 +4,7 @@ The Windows ZIP distributed from GitHub Releases is built on GitHub Actions usin
 
 ## Build an artifact for testing
 
-`.github/workflows/windows-build.yml` runs on every push to `main` and can also be started from **Actions → Windows x64 cloud build → Run workflow**. The manually selected branch may build for testing, but only an artifact from the current `main` commit is eligible for publication.
+`.github/workflows/windows-build.yml` is started manually from **Actions → Windows x64 cloud build → Run workflow**. The manually selected branch may build for testing, but only an artifact from the current `main` commit is eligible for publication.
 
 The build uses a `windows-2022` x64 runner, CPython 3.11.9 x64, Node.js 22.20.0 x64, the npm lockfile, and pinned Python build requirements. It checks the complete Git history and source whitelist, runs TypeScript and regression tests, checks the local generator/resource boundary, builds the Web Game, reuses `desktop/build-windows.ps1`, then audits the ZIP and nested `source.zip` before uploading the artifact.
 
@@ -38,4 +38,4 @@ If validation fails, nothing is published. If an asset upload fails after a draf
 
 ## Current release notes
 
-The bilingual notes for this version are in [`docs/releases/v1.8.0.md`](releases/v1.8.0.md). They state that this is an unofficial FF7 fan project, players provide their own FF7 Original PC resources, all 166 Classic Art routes can be generated locally, and the Windows build has not had an independent clean-VM compatibility test. They also preserve the current rule and art limitations.
+The bilingual notes for this version are in [`docs/releases/v1.9.0.md`](releases/v1.9.0.md). They state that this is an unofficial FF7 fan project, players provide their own FF7 Original PC resources, the public generator supports 166 IDs, and the accepted M9 art remains private. The notes preserve current rule limits and the distinction between the public generator and private refinements.

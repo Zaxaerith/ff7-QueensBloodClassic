@@ -1,5 +1,22 @@
 # Queen’s Blood Classic
 
+<p align="center"><img src="docs/media/banner.svg" alt="Queen's Blood Classic" width="100%"></p>
+
+<p align="center"><strong>以 1997 年 FFVII 经典蓝窗风格重新诠释 Queen’s Blood 卡牌玩法。</strong></p>
+
+<p align="center">
+  <a href="https://github.com/Zaxaerith/ff7-QueensBloodClassic/releases/latest"><img alt="Latest published release" src="https://img.shields.io/github/v/release/Zaxaerith/ff7-QueensBloodClassic?style=flat-square"></a>
+  <a href="LICENSE"><img alt="Code license: GPL-3.0-only" src="https://img.shields.io/badge/code%20license-GPL--3.0--only-506779?style=flat-square"></a>
+  <img alt="Web browser" src="https://img.shields.io/badge/platform-Web-287ca3?style=flat-square">
+  <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square">
+</p>
+<p align="center"><a href="https://github.com/Zaxaerith/ff7-QueensBloodClassic/releases/latest"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/Zaxaerith/ff7-QueensBloodClassic/releases">发行记录</a> · <a href="https://github.com/Zaxaerith/ff7-QueensBloodClassic/issues">反馈问题</a></p>
+<p align="center">166 张卡牌定义（含衍生卡） · 世界巡礼 · 竞技场 · 谜题 · 经典蓝窗</p>
+
+当前源码为 v1.9.0 候选体验；上方动态徽章显示已正式发布的版本。
+
+---
+
 [English](README.md)
 
 这是受 Queen’s Blood 启发的非官方开源单机卡牌游戏。当前版本 **1.9.0** 提供扩展后的完整 Classic 候选体验。

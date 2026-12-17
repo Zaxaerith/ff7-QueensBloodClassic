@@ -1,5 +1,22 @@
 # Queen’s Blood Classic v1.9.0
 
+<p align="center"><img src="docs/media/banner.svg" alt="Queen's Blood Classic" width="100%"></p>
+
+<p align="center"><strong>Queen’s Blood card strategy with the classic 1997 Final Fantasy VII aesthetic.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/Zaxaerith/ff7-QueensBloodClassic/releases/latest"><img alt="Latest published release" src="https://img.shields.io/github/v/release/Zaxaerith/ff7-QueensBloodClassic?style=flat-square"></a>
+  <a href="LICENSE"><img alt="Code license: GPL-3.0-only" src="https://img.shields.io/badge/code%20license-GPL--3.0--only-506779?style=flat-square"></a>
+  <img alt="Web browser" src="https://img.shields.io/badge/platform-Web-287ca3?style=flat-square">
+  <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square">
+</p>
+<p align="center"><a href="https://github.com/Zaxaerith/ff7-QueensBloodClassic/releases/latest"><strong>Download Windows build</strong></a> · <a href="https://github.com/Zaxaerith/ff7-QueensBloodClassic/releases">Release notes</a> · <a href="https://github.com/Zaxaerith/ff7-QueensBloodClassic/issues">Report an issue</a></p>
+<p align="center">166 card definitions including tokens · World Tour · Arena Draft · Puzzles · Classic blue windows</p>
+
+The current source describes the v1.9.0 candidate experience; the release badge shows the latest published release.
+
+---
+
 [简体中文](README.zh-CN.md)
 
 An unofficial, open-source single-player card game inspired by Queen’s Blood. Version **1.9.0** provides the expanded Classic candidate experience.
